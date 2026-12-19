@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --bg-pine-dark: #071A14;
+  --bg-pine-mid: #0D2B20;
+  --accent-gold: #F5C542;
+  --accent-crimson: #D9383A;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-pine-dark);
+  color: #f8fafc;
+  font-family: 'Outfit', 'Noto Sans TC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
