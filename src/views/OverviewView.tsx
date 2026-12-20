@@ -47,13 +47,28 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
           </h1>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/60 px-4 py-2.5 text-right">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/80">
               Total Active Duration
             </div>
             <div className="text-lg font-bold text-emerald-100">{formattedTotal}</div>
           </div>
+
+          {!isStageMode && (
+            <button
+              type="button"
+              onClick={() =>
+                dispatch({
+                  type: 'SET_ACTIVE_SEGMENT',
+                  segmentId: 'check-in',
+                })
+              }
+              className="rounded-2xl bg-[#F5C542] px-5 py-3 text-sm font-bold text-[#071A14] shadow-lg transition hover:bg-[#ffd45e]"
+            >
+              Start Event →
+            </button>
+          )}
         </div>
       </header>
 
@@ -65,7 +80,7 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
           return (
             <article
               key={segment.id}
-              className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
+              className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
                 !segment.enabled
                   ? 'border-slate-700/50 bg-[#081A11]/40 opacity-55'
                   : isActive
@@ -78,9 +93,11 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
                   <span className="rounded-full bg-[#F5C542]/15 px-3 py-1 font-mono text-xs font-semibold text-[#F5C542]">
                     {segment.timeRange}
                   </span>
-                  <span className="text-xs font-semibold text-emerald-300/90">
-                    {segment.durationMinutes === 0 ? 'Anytime' : `${segment.durationMinutes} min`}
-                  </span>
+                  {segment.durationMinutes > 0 && (
+                    <span className="text-xs font-semibold text-emerald-300/90">
+                      {segment.durationMinutes} min
+                    </span>
+                  )}
                 </div>
 
                 <h2 className="mt-3 text-lg font-bold text-slate-100">{segment.title}</h2>
@@ -133,7 +150,7 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
                         : 'border border-[#F5C542]/40 bg-[#F5C542]/10 text-[#F5C542] hover:bg-[#F5C542]/25'
                     }`}
                   >
-                    {isActive ? 'On Stage' : 'Jump to Stage'}
+                    {isActive ? 'On Stage' : 'Show on Stage'}
                   </button>
                 </div>
               </div>

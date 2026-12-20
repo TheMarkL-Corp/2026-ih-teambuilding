@@ -74,7 +74,7 @@ export function CountdownTimer({
           isFinished
             ? 'text-[#FF5C62] drop-shadow-[0_0_24px_rgba(255,92,98,0.55)]'
             : isUrgent
-              ? 'animate-pulse text-[#FF5C62] drop-shadow-[0_0_24px_rgba(255,92,98,0.5)]'
+              ? 'motion-safe:animate-pulse text-[#FF5C62] drop-shadow-[0_0_24px_rgba(255,92,98,0.5)]'
               : 'text-[#F5C542] drop-shadow-[0_0_24px_rgba(245,197,66,0.35)]'
         }`}
         aria-live="polite"
@@ -103,19 +103,19 @@ export function CountdownTimer({
 
           <button
             type="button"
-            onClick={() => handleAdjustMinutes(1)}
-            className="rounded-xl border border-[#F5C542]/40 bg-[#F5C542]/10 px-4 py-2.5 text-sm font-semibold text-[#F5C542] transition hover:bg-[#F5C542]/20"
+            onClick={() => handleAdjustMinutes(-1)}
+            disabled={secondsLeft < 60}
+            className="rounded-xl border border-[#F5C542]/60 bg-[#F5C542]/15 px-4 py-2.5 text-sm font-semibold text-[#F5C542] transition hover:bg-[#F5C542]/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
-            +1m
+            -1m
           </button>
 
           <button
             type="button"
-            onClick={() => handleAdjustMinutes(-1)}
-            disabled={secondsLeft < 60}
-            className="rounded-xl border border-[#F5C542]/40 bg-[#F5C542]/10 px-4 py-2.5 text-sm font-semibold text-[#F5C542] transition hover:bg-[#F5C542]/20 disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => handleAdjustMinutes(1)}
+            className="rounded-xl border border-[#F5C542]/60 bg-[#F5C542]/15 px-4 py-2.5 text-sm font-semibold text-[#F5C542] transition hover:bg-[#F5C542]/25 hover:text-white"
           >
-            -1m
+            +1m
           </button>
         </div>
       )}

@@ -54,6 +54,8 @@ export type PhotoshootPreset =
   | 'suit-team'
   | 'unique-gift';
 
+export type GiftExchangeTab = 'rules' | 'unwrapping' | 'unique-gift';
+
 export interface UniqueGiftInfo {
   winnerName: string;
   giftTitle: string;
@@ -66,7 +68,10 @@ export interface EventState {
   teams: Record<SuitId, TeamInfo>;
   bringMePrompts: BringMePrompt[];
   activeBringMePromptId: string | null;
+  bringMeRevealed: boolean;
   races: Record<RaceKey, RaceEntry>;
+  giftExchangeTab: GiftExchangeTab;
+  giftExchangeSuit: SuitId;
   photoshootPreset: PhotoshootPreset;
   photoshootSuit: SuitId;
   photoshootChampionOverride: SuitId | null;
@@ -83,10 +88,13 @@ export type EventAction =
   | { type: 'TOGGLE_BRING_ME_PROMPT'; promptId: string; enabled?: boolean }
   | { type: 'SET_ACTIVE_BRING_ME_PROMPT'; promptId: string | null }
   | { type: 'SET_BRING_ME_WINNER'; promptId: string; winner: SuitId | null }
+  | { type: 'SET_BRING_ME_REVEALED'; revealed: boolean }
   | { type: 'SET_RACE_TEAMS'; race: RaceKey; teams: [SuitId | null, SuitId | null] }
   | { type: 'SET_RACE_TIME'; race: RaceKey; slot: 0 | 1; timeMs: number | null }
   | { type: 'SET_RACE_STARTED_AT'; race: RaceKey; slot: 0 | 1; startedAt: number | null }
   | { type: 'SET_RACE_OVERRIDE'; race: RaceKey; winner: SuitId | null }
+  | { type: 'SET_GIFT_EXCHANGE_TAB'; tab: GiftExchangeTab }
+  | { type: 'SET_GIFT_EXCHANGE_SUIT'; suit: SuitId }
   | { type: 'SET_PHOTOSHOOT_PRESET'; preset: PhotoshootPreset }
   | { type: 'SET_PHOTOSHOOT_SUIT'; suit: SuitId }
   | { type: 'SET_PHOTOSHOOT_CHAMPION_OVERRIDE'; suit: SuitId | null }

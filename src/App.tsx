@@ -36,6 +36,7 @@ export function App() {
   const [muted, setMuted] = useState(false);
   const [clockVisible, setClockVisible] = useState(true);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [cleanPhotoMode, setCleanPhotoMode] = useState(false);
 
   const syncRef = useRef<ReturnType<typeof createStageSync> | null>(null);
   const isRemoteUpdateRef = useRef(false);
@@ -79,6 +80,13 @@ export function App() {
       syncRef.current?.broadcast(state);
     }
   }, [state, stageMode]);
+
+  useEffect(() => {
+    window.scrollTo?.({ top: 0, behavior: 'auto' });
+    if (state.activeSegmentId !== 'photoshoot') {
+      setCleanPhotoMode(false);
+    }
+  }, [state.activeSegmentId]);
 
   useEffect(() => {
     if (stageMode) return;
@@ -128,12 +136,18 @@ export function App() {
           event.preventDefault();
           toggleFullscreen();
           break;
+        case 'Escape':
+          if (cleanPhotoMode) {
+            event.preventDefault();
+            setCleanPhotoMode(false);
+          }
+          break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stageMode, toggleFullscreen]);
+  }, [stageMode, toggleFullscreen, cleanPhotoMode]);
 
   const activeSegment =
     state.segments.find((seg) => seg.id === state.activeSegmentId) ?? state.segments[0];
@@ -198,7 +212,15 @@ export function App() {
           />
         );
       case 'photoshoot':
-        return <PhotoshootView state={state} dispatch={dispatch} isStageMode={stageMode} />;
+        return (
+          <PhotoshootView
+            state={state}
+            dispatch={dispatch}
+            isStageMode={stageMode}
+            cleanPhotoMode={cleanPhotoMode}
+            onToggleCleanPhoto={() => setCleanPhotoMode((prev) => !prev)}
+          />
+        );
       default:
         return <OverviewView state={state} dispatch={dispatch} isStageMode={stageMode} />;
     }
@@ -209,7 +231,7 @@ export function App() {
       <StageBackground />
 
       <CornerClock
-        visible={clockVisible}
+        visible={clockVisible && !cleanPhotoMode}
         segmentTitle={activeSegment?.title ?? 'Event'}
         timeRange={activeSegment?.timeRange ?? ''}
       />
@@ -218,8 +240,8 @@ export function App() {
 
       <main
         className={`relative z-10 mx-auto min-h-screen w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${
-          clockVisible ? 'pt-24' : 'pt-8'
-        } ${!stageMode && dockVisible ? 'pb-28' : 'pb-8'}`}
+          clockVisible && !cleanPhotoMode ? 'pt-24' : 'pt-8'
+        } ${!stageMode && dockVisible && !cleanPhotoMode ? 'pb-28' : 'pb-8'}`}
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -236,7 +258,7 @@ export function App() {
 
       <HostDock
         isStageMode={stageMode}
-        dockVisible={dockVisible}
+        dockVisible={dockVisible && !cleanPhotoMode}
         segments={state.segments}
         activeSegmentId={state.activeSegmentId}
         muted={muted}

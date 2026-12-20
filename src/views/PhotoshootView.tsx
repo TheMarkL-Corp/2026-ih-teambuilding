@@ -11,6 +11,8 @@ export interface PhotoshootViewProps {
   state: EventState;
   dispatch: Dispatch<EventAction>;
   isStageMode: boolean;
+  cleanPhotoMode?: boolean;
+  onToggleCleanPhoto?: () => void;
 }
 
 const SUITS: SuitId[] = ['spades', 'hearts', 'diamonds', 'clubs'];
@@ -76,6 +78,8 @@ export function PhotoshootView({
   state,
   dispatch,
   isStageMode,
+  cleanPhotoMode = false,
+  onToggleCleanPhoto,
 }: PhotoshootViewProps) {
   const scoreboard = getScoreboardChampion(state.teams);
   const championSuit: SuitId =
@@ -106,11 +110,23 @@ export function PhotoshootView({
       </div>
 
       {/* Compact Floating Preset Selector (Host Mode Only) */}
-      {!isStageMode && (
+      {!isStageMode && !cleanPhotoMode && (
         <div className="fixed top-6 left-6 z-40 rounded-2xl bg-black/75 backdrop-blur-md border border-[#D4AF37]/40 p-3 flex flex-col gap-2.5 shadow-2xl max-w-xs">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
-            Backdrop Preset
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
+              Backdrop Preset
+            </p>
+            {onToggleCleanPhoto && (
+              <button
+                type="button"
+                onClick={onToggleCleanPhoto}
+                title="Hide host controls for clean photo (Esc to exit)"
+                className="rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 text-[11px] font-bold text-[#F5C542] transition hover:bg-[#D4AF37]/30 cursor-pointer"
+              >
+                Clean Photo
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-1.5">
             {PRESET_OPTIONS.map((preset) => {
               const isActive = state.photoshootPreset === preset.id;

@@ -171,6 +171,7 @@ export const DEFAULT_EVENT_STATE: EventState = {
     },
   ],
   activeBringMePromptId: 'bm-1',
+  bringMeRevealed: true,
   races: {
     race1: {
       teams: ['spades', 'hearts'],
@@ -191,6 +192,8 @@ export const DEFAULT_EVENT_STATE: EventState = {
       manualWinner: null,
     },
   },
+  giftExchangeTab: 'rules',
+  giftExchangeSuit: 'spades',
   photoshootPreset: 'all-hands',
   photoshootSuit: 'spades',
   photoshootChampionOverride: null,

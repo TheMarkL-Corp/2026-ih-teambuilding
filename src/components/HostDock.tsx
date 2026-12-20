@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -6,6 +6,7 @@ import {
   ChevronUp,
   Clock,
   ExternalLink,
+  HelpCircle,
   Maximize2,
   RotateCcw,
   SlidersHorizontal,
@@ -52,8 +53,10 @@ export function HostDock({
 }: HostDockProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [popupBlockedNotice, setPopupBlockedNotice] = useState(false);
+  const pillsRef = useRef<HTMLDivElement | null>(null);
 
   if (isStageMode || !dockVisible) {
     return null;
@@ -63,6 +66,11 @@ export function HostDock({
   const activeIndex = enabledSegments.findIndex((s) => s.id === activeSegmentId);
   const hasPrev = activeIndex > 0;
   const hasNext = activeIndex !== -1 && activeIndex < enabledSegments.length - 1;
+  const stepNumber = activeIndex >= 0 ? activeIndex + 1 : 1;
+
+  const scrollPills = (delta: number) => {
+    pillsRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   const handlePopOutStage = () => {
     const url = new URL(window.location.href);
@@ -94,7 +102,54 @@ export function HostDock({
           role="status"
           className="mb-2 rounded-xl border border-[#F5C542]/50 bg-[#071A14]/95 px-4 py-2 text-center text-xs font-medium text-[#F5C542] shadow-lg backdrop-blur-md"
         >
-          Popup blocked by browser. Please allow popups for this site to open the Stage window.
+          Popup blocked by browser. Please allow popups or{' '}
+          <a
+            href="?mode=stage"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold underline hover:text-white"
+          >
+            Open Stage Tab
+          </a>
+          .
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts popover */}
+      {shortcutsOpen && !collapsed && (
+        <div className="mb-2 rounded-2xl border border-[#F5C542]/35 bg-[#071A14]/95 p-4 shadow-2xl backdrop-blur-md">
+          <div className="mb-2.5 flex items-center justify-between">
+            <h3 className="text-xs font-bold tracking-wider uppercase text-[#F5C542]">
+              Keyboard Shortcuts
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(false)}
+              className="rounded-lg px-2 py-0.5 text-xs text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              Close
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+            {[
+              ['← / →', 'Prev / Next'],
+              ['H', 'Toggle Dock'],
+              ['C', 'Clock'],
+              ['M', 'Mute'],
+              ['F', 'Fullscreen'],
+              ['Space / 1 / 2', 'Drone Race'],
+            ].map(([key, label]) => (
+              <div
+                key={key}
+                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5"
+              >
+                <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#F5C542]">
+                  {key}
+                </kbd>
+                <span className="text-white/85">{label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -165,28 +220,68 @@ export function HostDock({
               Next
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
+
+            <span
+              aria-label="Segment step"
+              className="px-1.5 font-mono text-[11px] font-semibold tabular-nums text-white/70"
+            >
+              {stepNumber} / {enabledSegments.length}
+            </span>
           </div>
 
-          {/* Center: Quick segment switcher pills */}
+          {/* Center: Quick segment switcher pills with scroll controls & edge fade */}
           {!collapsed && (
-            <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto px-2 py-0.5">
-              {enabledSegments.map((segment) => {
-                const isActive = segment.id === activeSegmentId;
-                return (
-                  <button
-                    key={segment.id}
-                    type="button"
-                    onClick={() => onSelectSegment(segment.id)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      isActive
-                        ? 'bg-[#F5C542] text-[#071A14] shadow-sm'
-                        : 'border border-white/15 bg-white/5 text-white/80 hover:bg-white/15 hover:text-white'
-                    }`}
-                  >
-                    {segment.title}
-                  </button>
-                );
-              })}
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => scrollPills(-200)}
+                aria-label="Scroll segments left"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+
+              <div className="relative min-w-0 flex-1">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-4 bg-gradient-to-r from-[#071A14]/90 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-4 bg-gradient-to-l from-[#071A14]/90 to-transparent"
+                />
+                <div
+                  ref={pillsRef}
+                  className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-0.5"
+                >
+                  {enabledSegments.map((segment) => {
+                    const isActive = segment.id === activeSegmentId;
+                    return (
+                      <button
+                        key={segment.id}
+                        type="button"
+                        onClick={() => onSelectSegment(segment.id)}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                          isActive
+                            ? 'bg-[#F5C542] text-[#071A14] shadow-sm'
+                            : 'border border-white/15 bg-white/5 text-white/80 hover:bg-white/15 hover:text-white'
+                        }`}
+                      >
+                        {segment.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollPills(200)}
+                aria-label="Scroll segments right"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
 
@@ -247,6 +342,26 @@ export function HostDock({
               <Maximize2 className="h-3.5 w-3.5" />
               <span className="hidden md:inline">F</span>
             </button>
+
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShortcutsOpen((prev) => !prev);
+                  setManageOpen(false);
+                }}
+                title="Keyboard Shortcuts"
+                aria-label="Keyboard Shortcuts"
+                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-xs font-semibold transition ${
+                  shortcutsOpen
+                    ? 'border-[#F5C542] bg-[#F5C542]/20 text-[#F5C542]'
+                    : 'border-white/15 bg-white/5 text-white/85 hover:bg-white/15'
+                }`}
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Shortcuts</span>
+              </button>
+            )}
 
             <button
               type="button"

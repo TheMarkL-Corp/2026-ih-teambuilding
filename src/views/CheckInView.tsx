@@ -53,7 +53,7 @@ const CHECK_IN_STEPS = [
   },
 ];
 
-export function CheckInView({ isStageMode = false }: CheckInViewProps) {
+export function CheckInView({ isStageMode: _isStageMode = false }: CheckInViewProps) {
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
       <header className="text-center">
@@ -91,26 +91,26 @@ export function CheckInView({ isStageMode = false }: CheckInViewProps) {
 
       {/* 4-Quadrant Court Floor Map */}
       <div className="rounded-3xl border border-emerald-400/30 bg-[#081A11]/85 p-5 shadow-2xl backdrop-blur-md sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold uppercase tracking-wider text-[#F5C542]">
+        <div className="mb-4 flex flex-col gap-3">
+          <div className="w-full rounded-2xl border border-[#F5C542]/60 bg-[#F5C542]/15 px-4 py-2.5 text-center text-sm font-black tracking-[0.22em] text-[#F5C542] sm:text-base">
+            ▲ MAIN STAGE (FRONT) ▲
+          </div>
+          <h2 className="text-center text-lg font-bold uppercase tracking-wider text-emerald-100/90">
             Court Floor Map · 球場分區圖
           </h2>
-          {!isStageMode && (
-            <span className="rounded-full border border-emerald-400/30 bg-emerald-950/60 px-3 py-1 text-xs font-semibold text-emerald-200">
-              Main Stage ↑ Front
-            </span>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {QUADRANTS.map((q) => (
             <div
               key={q.suit}
-              className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-emerald-500/25 bg-[#0F2E1E]/75 p-6 text-center"
+              className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-emerald-500/25 bg-[#0F2E1E]/75 p-6 text-center sm:p-7"
             >
-              <SuitBadge suit={q.suit} size="lg" showLabel />
-              <div className="text-sm font-semibold text-slate-100">{q.zone}</div>
-              <div className="text-xs text-emerald-200/75">{q.landmark}</div>
+              <SuitBadge suit={q.suit} size="xl" showLabel />
+              <div className="text-lg font-bold text-slate-100 sm:text-xl">{q.zone}</div>
+              <div className="text-sm font-medium text-emerald-200/85 sm:text-base">
+                {q.landmark}
+              </div>
             </div>
           ))}
         </div>

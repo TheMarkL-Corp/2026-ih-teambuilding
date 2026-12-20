@@ -181,4 +181,28 @@ describe('eventReducer', () => {
 
     expect(state.photoshootChampionOverride).toBeNull();
   });
+
+  it('test_stage_synced_ui_fields_have_defaults_and_reducer_actions', () => {
+    expect(DEFAULT_EVENT_STATE.bringMeRevealed).toBe(true);
+    expect(DEFAULT_EVENT_STATE.giftExchangeTab).toBe('rules');
+    expect(DEFAULT_EVENT_STATE.giftExchangeSuit).toBe('spades');
+
+    let state = eventReducer(DEFAULT_EVENT_STATE, {
+      type: 'SET_BRING_ME_REVEALED',
+      revealed: false,
+    });
+    expect(state.bringMeRevealed).toBe(false);
+
+    state = eventReducer(state, {
+      type: 'SET_GIFT_EXCHANGE_TAB',
+      tab: 'unique-gift',
+    });
+    expect(state.giftExchangeTab).toBe('unique-gift');
+
+    state = eventReducer(state, {
+      type: 'SET_GIFT_EXCHANGE_SUIT',
+      suit: 'hearts',
+    });
+    expect(state.giftExchangeSuit).toBe('hearts');
+  });
 });

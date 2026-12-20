@@ -5,6 +5,8 @@
   --bg-pine-mid: #0D2B20;
   --accent-gold: #F5C542;
   --accent-crimson: #D9383A;
+  --surface-card: rgba(7, 26, 20, 0.85);
+  --surface-elevated: rgba(13, 43, 32, 0.9);
 }
 
 body {
@@ -13,6 +15,11 @@ body {
   color: #f8fafc;
   font-family: 'Outfit', 'Noto Sans TC', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

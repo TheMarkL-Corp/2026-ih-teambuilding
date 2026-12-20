@@ -184,6 +184,12 @@ export function eventReducer(state: EventState, action: EventAction): EventState
       };
     }
 
+    case 'SET_BRING_ME_REVEALED':
+      return {
+        ...state,
+        bringMeRevealed: action.revealed,
+      };
+
     case 'SET_RACE_TEAMS': {
       const races = {
         ...state.races,
@@ -254,6 +260,18 @@ export function eventReducer(state: EventState, action: EventAction): EventState
         races: action.race === 'finals' ? races : syncFinalsTeams(races),
       };
     }
+
+    case 'SET_GIFT_EXCHANGE_TAB':
+      return {
+        ...state,
+        giftExchangeTab: action.tab,
+      };
+
+    case 'SET_GIFT_EXCHANGE_SUIT':
+      return {
+        ...state,
+        giftExchangeSuit: action.suit,
+      };
 
     case 'SET_PHOTOSHOOT_PRESET':
       return {

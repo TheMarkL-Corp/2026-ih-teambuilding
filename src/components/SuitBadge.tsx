@@ -2,7 +2,7 @@ import type { SuitId } from '../types/event';
 
 interface SuitBadgeProps {
   suit: SuitId;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   showLabel?: boolean;
   className?: string;
 }
@@ -47,7 +47,10 @@ const SUIT_META: Record<
   },
 };
 
-const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', { badge: string; symbol: string; label: string }> = {
+const SIZE_CLASSES: Record<
+  'sm' | 'md' | 'lg' | 'xl',
+  { badge: string; symbol: string; label: string }
+> = {
   sm: {
     badge: 'px-2.5 py-1 gap-1.5 rounded-full',
     symbol: 'text-sm',
@@ -61,7 +64,12 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', { badge: string; symbol: string; 
   lg: {
     badge: 'px-4 py-2 gap-2.5 rounded-2xl',
     symbol: 'text-2xl',
-    label: 'text-base font-bold',
+    label: 'text-lg sm:text-xl font-bold',
+  },
+  xl: {
+    badge: 'px-5 py-3 gap-3 rounded-2xl',
+    symbol: 'text-3xl sm:text-4xl',
+    label: 'text-xl sm:text-2xl font-bold',
   },
 };
 
