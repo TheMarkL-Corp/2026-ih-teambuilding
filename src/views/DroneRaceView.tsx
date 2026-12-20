@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dispatch } from 'react';
 import type { EventAction, EventState, RaceEntry, RaceKey, SuitId } from '../types/event';
 import { formatRaceTime, parseRaceTimeInput } from '../lib/raceTimer';
@@ -84,6 +84,51 @@ export function DroneRaceView({
       playSound('fanfare', muted);
     }
   }, [segmentId, muted]);
+
+  const hotkeyActionsRef = useRef<{
+    handleStartBoth: () => void;
+    handleStopSlot: (slot: 0 | 1) => void;
+    handleReset: () => void;
+  }>({
+    handleStartBoth: () => {},
+    handleStopSlot: () => {},
+    handleReset: () => {},
+  });
+
+  useEffect(() => {
+    if (readOnly || segmentId === 'award-ceremony') return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        hotkeyActionsRef.current.handleStartBoth();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        hotkeyActionsRef.current.handleReset();
+      } else if (e.key === '1' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        hotkeyActionsRef.current.handleStopSlot(0);
+      } else if (e.key === '2' || e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        hotkeyActionsRef.current.handleStopSlot(1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [readOnly, segmentId]);
 
   const r1Winner = getRaceWinner(state.races.race1);
   const r2Winner = getRaceWinner(state.races.race2);
@@ -233,29 +278,35 @@ export function DroneRaceView({
 
   const activeWinner = getRaceWinner({ ...currentRace, teams: slotTeams });
 
+  hotkeyActionsRef.current = {
+    handleStartBoth,
+    handleStopSlot,
+    handleReset,
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3.5 px-6 py-3">
       {/* Header */}
       <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F5C542]">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--accent-gold)]">
           {meta.zhTitle}
         </p>
         <h2
-          className="mt-1 text-3xl font-bold text-white sm:text-4xl"
+          className="mt-0.5 text-2xl font-bold text-white sm:text-3xl"
           style={{ fontFamily: 'Cinzel, serif' }}
         >
           {meta.title}
         </h2>
-        <p className="mt-1 text-sm text-emerald-100/75">{meta.track}</p>
+        <p className="mt-0.5 text-xs sm:text-sm text-emerald-100/75">{meta.track}</p>
       </div>
 
       {/* Side-by-Side VS Cards */}
-      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
+      <div className="grid grid-cols-1 items-stretch gap-3.5 md:grid-cols-[1fr_auto_1fr]">
         {([0, 'vs', 1] as const).map((item) => {
           if (item === 'vs') {
             return (
               <div key="vs" className="flex items-center justify-center px-2">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#F5C542]/50 bg-[#0B2016] text-lg font-bold text-[#F5C542]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#F5C542]/50 bg-[#071A14] text-base font-bold text-[var(--accent-gold)]">
                   VS
                 </div>
               </div>
@@ -271,10 +322,10 @@ export function DroneRaceView({
           return (
             <div
               key={slot}
-              className={`flex flex-col justify-between rounded-2xl border p-6 backdrop-blur-md transition ${
+              className={`flex flex-col justify-between rounded-2xl border p-4 sm:p-5 backdrop-blur-md transition ${
                 isWinner
-                  ? 'border-[#F5C542] bg-[#163828]/90 shadow-[0_0_24px_rgba(245,197,66,0.25)]'
-                  : 'border-white/15 bg-[#0F2A1E]/80'
+                  ? 'border-[#F5C542] bg-[#0D2B20]/95 shadow-[0_0_24px_rgba(245,197,66,0.25)]'
+                  : 'border-white/15 bg-[var(--surface-card)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -282,35 +333,45 @@ export function DroneRaceView({
                   <SuitBadge suit={suit} size="lg" />
                 ) : (
                   <span className="rounded-full border border-white/20 px-3 py-1 text-sm text-white/60">
-                    TBD
+                    Awaiting Result
                   </span>
                 )}
                 {isWinner && (
-                  <span className="rounded-full bg-[#F5C542] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#0B2016]">
+                  <span className="rounded-full bg-[#F5C542] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#071A14]">
                     Winner
                   </span>
                 )}
               </div>
 
-              <div className="my-6 text-center font-mono text-5xl font-bold tracking-tight text-white">
+              <div className="my-3 text-center font-mono text-6xl font-bold tracking-tight tabular-nums text-white sm:text-7xl">
                 {formatRaceTime(displayMs)}
               </div>
 
               {!readOnly && (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <button
                     type="button"
                     disabled={!isRunning}
                     onClick={() => handleStopSlot(slot)}
-                    className="w-full rounded-xl border border-rose-400/50 bg-rose-500/20 px-4 py-2.5 text-sm font-semibold text-rose-100 transition hover:bg-rose-500/35 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/50 bg-rose-500/20 px-4 py-2 text-sm font-semibold text-rose-100 transition hover:bg-rose-500/35 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {slot === 0 ? 'Stop Left' : 'Stop Right'}
+                    <span>{slot === 0 ? 'Stop Left' : 'Stop Right'}</span>
+                    <kbd className="rounded border border-rose-300/35 bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-rose-200">
+                      [{slot === 0 ? '1' : '2'}]
+                    </kbd>
                   </button>
 
-                  <div className="flex gap-2">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleManualSubmit(slot);
+                    }}
+                    className="flex gap-2"
+                  >
                     <input
                       type="text"
                       value={manualInputs[slot]}
+                      aria-invalid={Boolean(manualErrors[slot])}
                       onChange={(e) => {
                         const next: [string, string] = [...manualInputs] as [string, string];
                         next[slot] = e.target.value;
@@ -324,16 +385,19 @@ export function DroneRaceView({
                         }
                       }}
                       placeholder="ss.cc (e.g. 42.35)"
-                      className="w-full rounded-lg border border-white/20 bg-black/30 px-3 py-1.5 text-sm text-white placeholder:text-white/40 focus:border-[#F5C542] focus:outline-none"
+                      className={`w-full rounded-lg border bg-black/30 px-3 py-1.5 text-sm text-white placeholder:text-white/40 focus:outline-none ${
+                        manualErrors[slot]
+                          ? 'border-rose-400 focus:border-rose-400'
+                          : 'border-white/20 focus:border-[#F5C542]'
+                      }`}
                     />
                     <button
-                      type="button"
-                      onClick={() => handleManualSubmit(slot)}
-                      className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                      type="submit"
+                      className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
                     >
-                      Set
+                      Apply Time
                     </button>
-                  </div>
+                  </form>
                   {manualErrors[slot] && (
                     <p className="text-xs text-rose-300">{manualErrors[slot]}</p>
                   )}
@@ -350,24 +414,30 @@ export function DroneRaceView({
           <button
             type="button"
             onClick={handleStartBoth}
-            className="rounded-xl bg-[#F5C542] px-6 py-2.5 text-sm font-bold text-[#0B2016] shadow-lg transition hover:bg-[#FDE68A]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#F5C542] px-6 py-2 text-sm font-bold text-[#071A14] shadow-lg transition hover:bg-[#FDE68A]"
           >
-            Start Both
+            <span>Start Both</span>
+            <kbd className="rounded border border-[#071A14]/30 bg-black/15 px-1.5 py-0.5 font-mono text-[11px] text-[#071A14]">
+              [Space]
+            </kbd>
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
           >
-            Reset
+            <span>Reset</span>
+            <kbd className="rounded border border-white/25 bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-white/80">
+              [R]
+            </kbd>
           </button>
         </div>
       )}
 
       {/* Mini Tournament Bracket + Manual Winner Override */}
-      <div className="rounded-2xl border border-white/15 bg-[#0F2A1E]/75 p-5 backdrop-blur-md">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#F5C542]">
+      <div className="rounded-2xl border border-white/15 bg-[var(--surface-card)] p-4 backdrop-blur-md">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
             Tournament Bracket · 賽程表
           </h3>
           {!readOnly && (slotTeams[0] || slotTeams[1]) && (
@@ -407,7 +477,7 @@ export function DroneRaceView({
             return (
               <div
                 key={key}
-                className={`rounded-xl border p-3 ${
+                className={`rounded-xl border p-2.5 ${
                   key === raceKey
                     ? 'border-[#F5C542]/60 bg-[#F5C542]/10'
                     : 'border-white/10 bg-black/20'
@@ -416,13 +486,13 @@ export function DroneRaceView({
                 <div className="text-xs font-semibold uppercase tracking-wider text-white/60">
                   {key === 'race1' ? 'Race 1' : key === 'race2' ? 'Race 2' : 'Finals'}
                 </div>
-                <div className="mt-1.5 text-sm font-medium text-white">
+                <div className="mt-1 text-sm font-medium text-white">
                   {winner ? (
                     <span className="text-[#F5C542]">
                       Winner: {state.teams[winner].symbol} {state.teams[winner].name}
                     </span>
                   ) : (
-                    <span className="text-white/50">Pending</span>
+                    <span className="text-white/50">Awaiting Result</span>
                   )}
                 </div>
               </div>

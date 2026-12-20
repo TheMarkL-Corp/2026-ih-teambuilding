@@ -14,6 +14,13 @@ export interface ScoreboardViewProps {
 
 const SUIT_ORDER: SuitId[] = ['spades', 'hearts', 'diamonds', 'clubs'];
 
+const RANK_BADGE_STYLES: string[] = [
+  'border-[#F5C542]/75 bg-[#F5C542]/20 text-[#F5C542] shadow-[0_0_16px_rgba(245,197,66,0.35)]',
+  'border-slate-300/60 bg-slate-300/15 text-slate-200',
+  'border-amber-600/60 bg-amber-600/20 text-amber-300',
+  'border-white/20 bg-white/5 text-white/60',
+];
+
 export function ScoreboardView({
   state,
   dispatch,
@@ -54,28 +61,31 @@ export function ScoreboardView({
         </span>
       </header>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         {sortedTeams.map((team, index) => {
           const isLeader = topScore > 0 && team.score === topScore;
+          const rankStyle = RANK_BADGE_STYLES[index] ?? RANK_BADGE_STYLES[3];
           return (
             <motion.div
               key={team.id}
               layout
               transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-              className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border px-6 py-5 backdrop-blur-md ${
+              className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border px-6 py-4 backdrop-blur-md ${
                 isLeader
-                  ? 'border-[#F5C542]/75 bg-gradient-to-r from-[#F5C542]/20 via-[#0E2B1C]/90 to-[#081A11]/90 shadow-[0_0_35px_rgba(245,197,66,0.25)]'
-                  : 'border-white/15 bg-[#081A11]/80'
+                  ? 'border-[#F5C542]/80 bg-gradient-to-r from-[#F5C542]/20 via-[#0D2B20]/90 to-[#071A14]/90 shadow-[0_0_38px_rgba(245,197,66,0.28)]'
+                  : 'border-white/15 bg-[var(--surface-card)]'
               }`}
             >
               <div className="flex items-center gap-4">
-                <span className="w-8 text-center text-2xl font-extrabold text-white/50">
+                <span
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl border text-lg font-black tabular-nums ${rankStyle}`}
+                >
                   #{index + 1}
                 </span>
-                <SuitBadge suit={team.id} size="lg" />
+                <SuitBadge suit={team.id} size={isLeader ? 'xl' : 'lg'} />
                 {isLeader && (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C542]/60 bg-[#F5C542]/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F5C542] shadow-[0_0_15px_rgba(245,197,66,0.45)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C542]/65 bg-[#F5C542]/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F5C542] shadow-[0_0_15px_rgba(245,197,66,0.45)]"
                     aria-label="Leader"
                   >
                     <span aria-hidden="true">👑</span> Leader
@@ -83,27 +93,27 @@ export function ScoreboardView({
                 )}
               </div>
 
-              <div className="flex items-center gap-6">
+              <div className="flex items-center gap-5">
                 {!isStageMode && (
-                  <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-black/25 p-1">
                     <button
                       type="button"
                       onClick={() => adjust(team.id, -1)}
-                      className="rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-white/20"
+                      className="rounded-lg px-2.5 py-1 text-xs font-bold text-white/75 transition hover:bg-white/15 hover:text-white"
                     >
                       -1
                     </button>
                     <button
                       type="button"
                       onClick={() => adjust(team.id, 1)}
-                      className="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-sm font-bold text-emerald-200 transition hover:bg-emerald-500/30"
+                      className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/30"
                     >
                       +1
                     </button>
                     <button
                       type="button"
                       onClick={() => adjust(team.id, 5)}
-                      className="rounded-xl border border-[#F5C542]/50 bg-[#F5C542]/20 px-3 py-1.5 text-sm font-bold text-[#F5C542] transition hover:bg-[#F5C542]/30"
+                      className="rounded-lg bg-[#F5C542]/15 px-2.5 py-1 text-xs font-bold text-[#F5C542] transition hover:bg-[#F5C542]/30"
                     >
                       +5
                     </button>
@@ -111,7 +121,11 @@ export function ScoreboardView({
                 )}
 
                 <div className="min-w-[90px] text-right">
-                  <span className="text-4xl font-black tabular-nums text-white sm:text-5xl">
+                  <span
+                    className={`font-black tabular-nums ${
+                      isLeader ? 'text-4xl text-[#F5C542] sm:text-5xl' : 'text-4xl text-white sm:text-5xl'
+                    }`}
+                  >
                     {team.score}
                   </span>
                   <span className="ml-1.5 text-sm font-semibold uppercase text-white/60">

@@ -31,7 +31,7 @@ export function BringMeView({
 }: BringMeViewProps) {
   const [customPrompts, setCustomPrompts] = useState<BringMePrompt[]>([]);
   const [customInput, setCustomInput] = useState('');
-  const [isRevealed, setIsRevealed] = useState(true);
+  const isRevealed = state.bringMeRevealed;
   const [customIndex, setCustomIndex] = useState<number>(0);
 
   const allPrompts = useMemo(
@@ -82,21 +82,27 @@ export function BringMeView({
     setCustomInput('');
     setCustomIndex(activePrompts.length);
     dispatch({ type: 'SET_ACTIVE_BRING_ME_PROMPT', promptId: null });
-    setIsRevealed(true);
+    dispatch({ type: 'SET_BRING_ME_REVEALED', revealed: true });
   };
 
   const handleAwardSuit = (suit: SuitId) => {
     dispatch({ type: 'ADJUST_SCORE', suit, delta: 1 });
-    if (currentPrompt && state.bringMePrompts.some((p) => p.id === currentPrompt.id)) {
-      dispatch({ type: 'SET_BRING_ME_WINNER', promptId: currentPrompt.id, winner: suit });
+    if (currentPrompt) {
+      if (state.bringMePrompts.some((p) => p.id === currentPrompt.id)) {
+        dispatch({ type: 'SET_BRING_ME_WINNER', promptId: currentPrompt.id, winner: suit });
+      } else {
+        setCustomPrompts((prev) =>
+          prev.map((p) => (p.id === currentPrompt.id ? { ...p, winner: suit } : p)),
+        );
+      }
     }
     playSound('pointChime', muted);
     onCelebrate();
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#F5C542]/30 bg-[#081A11]/80 px-6 py-4 backdrop-blur-md">
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#F5C542]/30 bg-[var(--surface-card)] px-6 py-3 backdrop-blur-md">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F5C542]">
             Bring Me · 支援前線
@@ -121,28 +127,36 @@ export function BringMeView({
           animate={{ rotateY: isRevealed ? 0 : 180 }}
           transition={{ duration: 0.65, type: 'spring', stiffness: 120, damping: 16 }}
           style={{ transformStyle: 'preserve-3d' }}
-          className="relative min-h-[300px] w-full sm:min-h-[340px]"
+          className="relative min-h-[220px] w-full sm:min-h-[250px]"
         >
           {/* Front Face (Revealed Prompt) */}
           <div
             style={{ backfaceVisibility: 'hidden' }}
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-[#F5C542]/55 bg-gradient-to-br from-[#0F2F1F]/95 via-[#091D13]/95 to-[#06140D]/95 p-8 text-center shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-[#F5C542]/55 bg-gradient-to-br from-[#0D2B20]/95 via-[#071A14]/95 to-[#04100C]/95 p-6 text-center shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
           >
-            <span className="mb-4 rounded-full border border-[#F5C542]/40 bg-[#F5C542]/10 px-4 py-1 text-xs font-bold uppercase tracking-[0.25em] text-[#F5C542]">
+            <span className="mb-3 rounded-full border border-[#F5C542]/40 bg-[#F5C542]/10 px-4 py-1 text-xs font-bold uppercase tracking-[0.25em] text-[#F5C542]">
               Active Prompt · 任務題目
             </span>
-            <p className="max-w-3xl text-3xl font-extrabold leading-tight text-white sm:text-5xl">
+            <p className="max-w-3xl text-2xl font-extrabold leading-tight text-white sm:text-4xl">
               {currentPrompt ? currentPrompt.prompt : 'No active prompts enabled'}
             </p>
-            <p className="mt-4 text-xl font-semibold text-emerald-200/90 sm:text-2xl">
+            <p className="mt-3 text-lg font-semibold text-emerald-200/90 sm:text-xl">
               {currentZh}
             </p>
+            {currentPrompt?.winner && (
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#F5C542]/50 bg-[#F5C542]/15 px-3.5 py-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#F5C542]">
+                  Round Winner:
+                </span>
+                <SuitBadge suit={currentPrompt.winner} size="sm" />
+              </div>
+            )}
           </div>
 
           {/* Back Face (Hidden Card) */}
           <div
             style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-[#F5C542]/40 bg-gradient-to-br from-[#143D28] via-[#0B2417] to-[#06140D] p-8 text-center shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-[#F5C542]/40 bg-gradient-to-br from-[#0D2B20] via-[#071A14] to-[#04100C] p-6 text-center shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
           >
             <div className="mb-4 flex gap-4 text-4xl text-[#F5C542]">
               <span>♠</span>
@@ -165,9 +179,9 @@ export function BringMeView({
 
       {/* Host Controls */}
       {!isStageMode && (
-        <div className="grid gap-5 rounded-3xl border border-white/15 bg-[#081A11]/85 p-5 backdrop-blur-md lg:grid-cols-2">
+        <div className="grid gap-4 rounded-3xl border border-white/15 bg-[var(--surface-card)] p-4 backdrop-blur-md lg:grid-cols-2">
           {/* Round Navigation & Award Points */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -187,7 +201,9 @@ export function BringMeView({
               </button>
               <button
                 type="button"
-                onClick={() => setIsRevealed((prev) => !prev)}
+                onClick={() =>
+                  dispatch({ type: 'SET_BRING_ME_REVEALED', revealed: !isRevealed })
+                }
                 className="rounded-xl border border-[#F5C542]/50 bg-[#F5C542]/20 px-4 py-2 text-sm font-bold text-[#F5C542] transition hover:bg-[#F5C542]/30"
               >
                 {isRevealed ? 'Hide Card' : 'Reveal Card'}
@@ -198,18 +214,30 @@ export function BringMeView({
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
                 Award +1 pt · 加分給獲勝花色
               </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {SUITS.map((suit) => (
-                  <button
-                    key={suit}
-                    type="button"
-                    onClick={() => handleAwardSuit(suit)}
-                    className="flex items-center justify-between rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 transition hover:border-[#F5C542]/50 hover:bg-white/10"
-                  >
-                    <SuitBadge suit={suit} size="sm" />
-                    <span className="text-sm font-bold text-[#F5C542]">+1 pt</span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-2 gap-2">
+                {SUITS.map((suit) => {
+                  const isWinner = currentPrompt?.winner === suit;
+                  return (
+                    <button
+                      key={suit}
+                      type="button"
+                      onClick={() => handleAwardSuit(suit)}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
+                        isWinner
+                          ? 'border-[#F5C542] bg-[#F5C542]/15 shadow-[0_0_16px_rgba(245,197,66,0.25)]'
+                          : 'border-white/15 bg-white/5 hover:border-[#F5C542]/50 hover:bg-white/10'
+                      }`}
+                    >
+                      <SuitBadge suit={suit} size="sm" />
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full border border-white/15 bg-black/30 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white/80">
+                          {state.teams[suit].score} pts
+                        </span>
+                        <span className="text-xs font-bold text-[#F5C542]">+1 pt</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -219,7 +247,7 @@ export function BringMeView({
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
               Prompts · 題目開關與自訂題目
             </p>
-            <div className="flex max-h-40 flex-col gap-1.5 overflow-y-auto pr-1">
+            <div className="flex max-h-36 flex-col gap-1.5 overflow-y-auto pr-1">
               {allPrompts.map((item) => {
                 const isCustom = item.id.startsWith('custom-');
                 return (
@@ -227,7 +255,15 @@ export function BringMeView({
                     key={item.id}
                     className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/90"
                   >
-                    <span className="truncate">{item.prompt}</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate">{item.prompt}</span>
+                      {item.winner && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#F5C542]">
+                          <span>Round Winner:</span>
+                          <SuitBadge suit={item.winner} size="sm" />
+                        </span>
+                      )}
+                    </div>
                     <input
                       type="checkbox"
                       checked={item.enabled}
@@ -242,7 +278,7 @@ export function BringMeView({
                           dispatch({ type: 'TOGGLE_BRING_ME_PROMPT', promptId: item.id });
                         }
                       }}
-                      className="h-4 w-4 accent-[#F5C542]"
+                      className="h-4 w-4 shrink-0 accent-[#F5C542]"
                     />
                   </label>
                 );
@@ -261,7 +297,7 @@ export function BringMeView({
                 type="submit"
                 className="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
               >
-                Add
+                Add Prompt
               </button>
             </form>
           </div>

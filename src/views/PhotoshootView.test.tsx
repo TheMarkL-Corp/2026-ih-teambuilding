@@ -54,4 +54,29 @@ describe('PhotoshootView', () => {
       suit: null,
     });
   });
+
+  it('test_suit_team_uses_unified_gold_and_emerald_colors_without_static_overlay', () => {
+    const state: EventState = {
+      ...DEFAULT_EVENT_STATE,
+      photoshootPreset: 'suit-team',
+      photoshootSuit: 'diamonds',
+    };
+
+    const { rerender } = render(
+      <PhotoshootView state={state} dispatch={vi.fn()} isStageMode={true} />,
+    );
+
+    const diamondSymbol = screen.getByText('♦');
+    expect(diamondSymbol).toHaveStyle({ color: '#F5C542' });
+    expect(screen.queryByText('✦')).not.toBeInTheDocument();
+
+    rerender(
+      <PhotoshootView
+        state={{ ...state, photoshootSuit: 'clubs' }}
+        dispatch={vi.fn()}
+        isStageMode={true}
+      />,
+    );
+    expect(screen.getByText('♣')).toHaveStyle({ color: '#34D399' });
+  });
 });

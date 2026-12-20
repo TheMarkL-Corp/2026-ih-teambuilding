@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react';
+import { type Dispatch } from 'react';
 import { motion } from 'framer-motion';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { SuitBadge } from '../components/SuitBadge';
@@ -12,8 +12,6 @@ export interface GiftExchangeViewProps {
   muted: boolean;
   onCelebrate: () => void;
 }
-
-type GiftTab = 'rules' | 'unwrapping' | 'unique-gift';
 
 const SUITS: SuitId[] = ['spades', 'hearts', 'diamonds', 'clubs'];
 
@@ -31,8 +29,8 @@ export function GiftExchangeView({
   muted,
   onCelebrate,
 }: GiftExchangeViewProps) {
-  const [activeTab, setActiveTab] = useState<GiftTab>('rules');
-  const [spotlightSuit, setSpotlightSuit] = useState<SuitId>('spades');
+  const activeTab = state.giftExchangeTab;
+  const spotlightSuit = state.giftExchangeSuit;
 
   const { winnerName, giftTitle, revealed } = state.uniqueGift;
 
@@ -61,7 +59,7 @@ export function GiftExchangeView({
           </h2>
         </div>
 
-        <div className="inline-flex rounded-xl bg-black/35 border border-[#D4AF37]/30 p-1 gap-1 self-start">
+        <div className="inline-flex rounded-xl bg-[var(--surface-card)] border border-[#F5C542]/30 p-1 gap-1 self-start">
           {(
             [
               { id: 'rules', label: 'Rules (5m)' },
@@ -74,10 +72,10 @@ export function GiftExchangeView({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => dispatch({ type: 'SET_GIFT_EXCHANGE_TAB', tab: tab.id })}
                 className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#D4AF37] text-[#0D231B] shadow-md'
+                    ? 'bg-[#F5C542] text-[#071A14] shadow-md'
                     : 'text-[#FBF7EE]/75 hover:text-[#FBF7EE] hover:bg-white/5'
                 }`}
               >
@@ -95,8 +93,8 @@ export function GiftExchangeView({
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-1 md:grid-cols-3 gap-5"
         >
-          <div className="rounded-2xl bg-black/35 border border-[#D4AF37]/30 p-6 flex flex-col gap-3">
-            <span className="text-xs uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
+          <div className="rounded-2xl bg-[var(--surface-card)] border border-[#F5C542]/30 p-6 flex flex-col gap-3">
+            <span className="text-xs uppercase tracking-[0.2em] text-[#F5C542] font-bold">
               Step 01 • Seating
             </span>
             <h3 className="text-xl font-bold text-[#FBF7EE]">
@@ -113,8 +111,8 @@ export function GiftExchangeView({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-black/35 border border-[#D4AF37]/30 p-6 flex flex-col gap-3">
-            <span className="text-xs uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
+          <div className="rounded-2xl bg-[var(--surface-card)] border border-[#F5C542]/30 p-6 flex flex-col gap-3">
+            <span className="text-xs uppercase tracking-[0.2em] text-[#F5C542] font-bold">
               Step 02 • Unwrap & Share
             </span>
             <h3 className="text-xl font-bold text-[#FBF7EE]">
@@ -124,13 +122,13 @@ export function GiftExchangeView({
               Each suit takes the spotlight for 07:30 to unwrap, show off, and
               share the story behind their gifts with the room.
             </p>
-            <div className="mt-auto pt-3 text-xs text-[#D4AF37]/90 font-semibold">
+            <div className="mt-auto pt-3 text-xs text-[#F5C542]/90 font-semibold">
               ♠ Spades → ♥ Hearts → ♦ Diamonds → ♣ Clubs
             </div>
           </div>
 
-          <div className="rounded-2xl bg-black/35 border border-[#D4AF37]/30 p-6 flex flex-col gap-3">
-            <span className="text-xs uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
+          <div className="rounded-2xl bg-[var(--surface-card)] border border-[#F5C542]/30 p-6 flex flex-col gap-3">
+            <span className="text-xs uppercase tracking-[0.2em] text-[#F5C542] font-bold">
               Step 03 • Special Award
             </span>
             <h3 className="text-xl font-bold text-[#FBF7EE]">
@@ -141,7 +139,7 @@ export function GiftExchangeView({
               or unforgettable gift of the afternoon.
             </p>
             <div className="mt-auto pt-3">
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#D4AF37] text-sm font-bold">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F5C542]/20 border border-[#F5C542]/50 text-[#F5C542] text-sm font-bold">
                 Prize: NT$500 × 1
               </span>
             </div>
@@ -154,7 +152,7 @@ export function GiftExchangeView({
           key="unwrapping"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl bg-black/35 border border-[#D4AF37]/30 p-6 md:p-8 flex flex-col items-center gap-6"
+          className="rounded-2xl bg-[var(--surface-card)] border border-[#F5C542]/30 p-6 md:p-8 flex flex-col items-center gap-6"
         >
           <div className="flex flex-wrap justify-center gap-3">
             {SUITS.map((suit) => {
@@ -163,28 +161,25 @@ export function GiftExchangeView({
                 <button
                   key={suit}
                   type="button"
-                  onClick={() => setSpotlightSuit(suit)}
-                  className={`px-4 py-2.5 rounded-xl border transition-all cursor-pointer flex items-center gap-2 ${
+                  onClick={() => dispatch({ type: 'SET_GIFT_EXCHANGE_SUIT', suit })}
+                  className={`px-3 py-2 rounded-xl border transition-all cursor-pointer flex items-center ${
                     isSelected
-                      ? 'bg-[#D4AF37]/20 border-[#D4AF37] text-[#FBF7EE] shadow-[0_0_20px_rgba(212,175,55,0.25)] scale-105'
-                      : 'bg-black/30 border-white/15 text-[#FBF7EE]/70 hover:border-white/35'
+                      ? 'bg-[#F5C542]/20 border-[#F5C542] text-[#FBF7EE] shadow-[0_0_20px_rgba(245,197,66,0.25)] scale-105'
+                      : 'bg-[#071A14]/70 border-white/15 text-[#FBF7EE]/70 hover:border-white/35'
                   }`}
                 >
                   <SuitBadge suit={suit} size="sm" />
-                  <span className="font-semibold text-sm">
-                    {SUIT_LABELS[suit].name} {SUIT_LABELS[suit].zh}
-                  </span>
                 </button>
               );
             })}
           </div>
 
           <div className="text-center flex flex-col items-center gap-2">
-            <p className="text-xs uppercase tracking-[0.25em] text-[#D4AF37]">
+            <p className="text-xs uppercase tracking-[0.25em] text-[#F5C542]">
               Now Unwrapping
             </p>
             <div className="flex items-center gap-3">
-              <SuitBadge suit={spotlightSuit} size="lg" />
+              <SuitBadge suit={spotlightSuit} size="lg" showLabel={false} />
               <h3
                 className="text-3xl md:text-5xl font-bold text-[#FBF7EE]"
                 style={{ fontFamily: 'Cinzel, serif' }}
@@ -208,9 +203,9 @@ export function GiftExchangeView({
           key="unique-gift"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl bg-black/40 border border-[#D4AF37]/40 p-6 md:p-10 flex flex-col items-center gap-6 text-center relative overflow-hidden"
+          className="rounded-2xl bg-[var(--surface-card)] border border-[#F5C542]/40 p-6 md:p-10 flex flex-col items-center gap-6 text-center relative overflow-hidden"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#D4AF37] text-xs font-bold uppercase tracking-[0.2em]">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F5C542]/20 border border-[#F5C542]/50 text-[#F5C542] text-xs font-bold uppercase tracking-[0.2em]">
             Frank&apos;s Pick • NT$500 × 1
           </div>
 
@@ -230,7 +225,7 @@ export function GiftExchangeView({
                     })
                   }
                   placeholder="e.g., Alex Chen"
-                  className="px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/20 text-[#FBF7EE] placeholder:text-white/35 focus:outline-none focus:border-[#D4AF37]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#071A14]/80 border border-white/20 text-[#FBF7EE] placeholder:text-white/35 focus:outline-none focus:border-[#F5C542]"
                 />
               </label>
 
@@ -248,7 +243,7 @@ export function GiftExchangeView({
                     })
                   }
                   placeholder="e.g., Giant Avocado Plushie"
-                  className="px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/20 text-[#FBF7EE] placeholder:text-white/35 focus:outline-none focus:border-[#D4AF37]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#071A14]/80 border border-white/20 text-[#FBF7EE] placeholder:text-white/35 focus:outline-none focus:border-[#F5C542]"
                 />
               </label>
             </div>
@@ -259,9 +254,9 @@ export function GiftExchangeView({
               initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 180, damping: 16 }}
-              className="py-6 px-8 rounded-2xl bg-gradient-to-b from-[#D4AF37]/25 to-black/50 border-2 border-[#D4AF37] shadow-[0_0_45px_rgba(212,175,55,0.35)] max-w-2xl w-full flex flex-col items-center gap-3"
+              className="py-6 px-8 rounded-2xl bg-gradient-to-b from-[#F5C542]/25 to-[#071A14]/85 border-2 border-[#F5C542] shadow-[0_0_45px_rgba(245,197,66,0.35)] max-w-2xl w-full flex flex-col items-center gap-3"
             >
-              <span className="text-sm uppercase tracking-[0.25em] text-[#D4AF37] font-bold">
+              <span className="text-sm uppercase tracking-[0.25em] text-[#F5C542] font-bold">
                 Most Unique Gift Winner
               </span>
               <h3
@@ -279,7 +274,7 @@ export function GiftExchangeView({
                   onClick={handleResetReveal}
                   className="mt-2 px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-[#FBF7EE]/80 cursor-pointer"
                 >
-                  Hide Reveal
+                  Reset Reveal
                 </button>
               )}
             </motion.div>
@@ -292,7 +287,7 @@ export function GiftExchangeView({
                 <button
                   type="button"
                   onClick={handleRevealWinner}
-                  className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F2D06B] text-[#0D231B] font-extrabold text-lg tracking-wide shadow-[0_0_30px_rgba(212,175,55,0.45)] hover:scale-105 transition-transform cursor-pointer"
+                  className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#F5C542] to-[#FDE68A] text-[#071A14] font-extrabold text-lg tracking-wide shadow-[0_0_30px_rgba(245,197,66,0.45)] hover:scale-105 transition-transform cursor-pointer"
                 >
                   Reveal Winner
                 </button>
