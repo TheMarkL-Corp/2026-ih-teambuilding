@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -57,6 +57,24 @@ export function HostDock({
   const [confirmReset, setConfirmReset] = useState(false);
   const [popupBlockedNotice, setPopupBlockedNotice] = useState(false);
   const pillsRef = useRef<HTMLDivElement | null>(null);
+  const activePillRef = useRef<HTMLButtonElement | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    activePillRef.current?.scrollIntoView?.({
+      inline: 'center',
+      behavior: 'smooth',
+      block: 'nearest',
+    });
+  }, [activeSegmentId]);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
 
   if (isStageMode || !dockVisible) {
     return null;
@@ -87,8 +105,18 @@ export function HostDock({
   const handleResetClick = () => {
     if (!confirmReset) {
       setConfirmReset(true);
-      window.setTimeout(() => setConfirmReset(false), 3500);
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = window.setTimeout(() => {
+        setConfirmReset(false);
+        resetTimerRef.current = null;
+      }, 6000);
       return;
+    }
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
     }
     setConfirmReset(false);
     onResetEvent();
@@ -259,6 +287,7 @@ export function HostDock({
                     return (
                       <button
                         key={segment.id}
+                        ref={isActive ? activePillRef : null}
                         type="button"
                         onClick={() => onSelectSegment(segment.id)}
                         className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
