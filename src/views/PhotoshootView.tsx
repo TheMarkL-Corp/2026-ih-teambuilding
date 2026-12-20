@@ -4,7 +4,6 @@ import type {
   EventAction,
   EventState,
   PhotoshootPreset,
-  RaceEntry,
   SuitId,
 } from '../types/event';
 
@@ -57,14 +56,20 @@ const PRESET_OPTIONS: { id: PhotoshootPreset; label: string }[] = [
   { id: 'unique-gift', label: 'Most Unique Gift' },
 ];
 
-function getFinalsWinner(finals: RaceEntry): SuitId | null {
-  if (finals.manualWinner) return finals.manualWinner;
-  const [t0, t1] = finals.timesMs;
-  const [s0, s1] = finals.teams;
-  if (t0 !== null && t1 !== null && s0 && s1) {
-    return t0 <= t1 ? s0 : s1;
+export function getScoreboardChampion(
+  teams: EventState['teams'],
+): { leader: SuitId | null; tied: SuitId[] } {
+  let maxScore = 0;
+  for (const suit of SUITS) {
+    if (teams[suit].score > maxScore) {
+      maxScore = teams[suit].score;
+    }
   }
-  return null;
+  if (maxScore <= 0) {
+    return { leader: null, tied: [] };
+  }
+  const tied = SUITS.filter((suit) => teams[suit].score === maxScore);
+  return { leader: tied[0] ?? null, tied };
 }
 
 export function PhotoshootView({
@@ -72,11 +77,12 @@ export function PhotoshootView({
   dispatch,
   isStageMode,
 }: PhotoshootViewProps) {
-  const finalsWinner = getFinalsWinner(state.races.finals);
+  const scoreboard = getScoreboardChampion(state.teams);
   const championSuit: SuitId =
-    state.photoshootChampionOverride ?? finalsWinner ?? state.photoshootSuit;
+    state.photoshootChampionOverride ?? scoreboard.leader ?? state.photoshootSuit;
   const activeSuitMeta = SUIT_META[state.photoshootSuit];
   const championMeta = SUIT_META[championSuit];
+  const championScore = state.teams[championSuit].score;
 
   return (
     <section className="relative w-full min-h-[calc(100vh-2rem)] flex items-center justify-center px-6 py-10 overflow-hidden">
@@ -149,23 +155,43 @@ export function PhotoshootView({
           )}
 
           {state.photoshootPreset === 'winning-team' && (
-            <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/10">
-              {SUITS.map((suit) => (
+            <div className="flex flex-col gap-1.5 pt-1 border-t border-white/10">
+              <div className="flex items-center justify-between gap-1">
                 <button
-                  key={suit}
                   type="button"
                   onClick={() =>
-                    dispatch({ type: 'SET_PHOTOSHOOT_CHAMPION_OVERRIDE', suit })
+                    dispatch({ type: 'SET_PHOTOSHOOT_CHAMPION_OVERRIDE', suit: null })
                   }
-                  className={`flex-1 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                    championSuit === suit
+                  className={`px-2 py-1 rounded-md text-xs font-bold cursor-pointer ${
+                    state.photoshootChampionOverride === null
                       ? 'bg-[#D4AF37]/30 border border-[#D4AF37] text-[#FBF7EE]'
                       : 'bg-white/5 text-[#FBF7EE]/65 hover:bg-white/15'
                   }`}
                 >
-                  {SUIT_META[suit].symbol}
+                  Auto
                 </button>
-              ))}
+                {SUITS.map((suit) => (
+                  <button
+                    key={suit}
+                    type="button"
+                    onClick={() =>
+                      dispatch({ type: 'SET_PHOTOSHOOT_CHAMPION_OVERRIDE', suit })
+                    }
+                    className={`flex-1 py-1 rounded-md text-xs font-bold cursor-pointer ${
+                      championSuit === suit
+                        ? 'bg-[#D4AF37]/30 border border-[#D4AF37] text-[#FBF7EE]'
+                        : 'bg-white/5 text-[#FBF7EE]/65 hover:bg-white/15'
+                    }`}
+                  >
+                    {SUIT_META[suit].symbol}
+                  </button>
+                ))}
+              </div>
+              {scoreboard.tied.length > 1 && state.photoshootChampionOverride === null && (
+                <p className="text-[10px] text-[#D4AF37]/90">
+                  Tie on scoreboard — pick suit or keep Auto
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -197,7 +223,7 @@ export function PhotoshootView({
         <div className="w-full max-w-5xl rounded-[2.5rem] border-4 border-[#D4AF37] bg-gradient-to-b from-[#1A3F30]/95 to-[#0B1F18]/95 p-10 md:p-16 text-center shadow-[0_0_90px_rgba(212,175,55,0.35)] flex flex-col items-center gap-5">
           <div className="text-6xl md:text-7xl">🏆</div>
           <p className="text-sm md:text-base uppercase tracking-[0.35em] text-[#D4AF37] font-bold">
-            Drone Finals Champion • 總冠軍
+            Winning Team Champion • 總冠軍
           </p>
           <div className="flex items-center gap-4">
             <span className="text-4xl text-[#D4AF37]">🌿</span>
@@ -211,7 +237,7 @@ export function PhotoshootView({
             Team {championMeta.name} {championMeta.zh}
           </h1>
           <p className="text-lg text-[#D4AF37]/90 font-semibold tracking-widest uppercase">
-            2026 iH Team Building Champions
+            2026 iH Team Building Champions{championScore > 0 ? ` • ${championScore} pts` : ''}
           </p>
         </div>
       )}
