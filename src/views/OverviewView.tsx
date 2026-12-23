@@ -19,7 +19,6 @@ const SEGMENT_HOSTS: Record<SegmentId, string> = {
   'award-ceremony': 'Mark / Ava (Frank)',
   break: '—',
   'gift-exchange': 'Selina / Ava (Frank)',
-  scoreboard: 'Mark',
   photoshoot: 'Selina / Ava',
 };
 
@@ -27,6 +26,9 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
   const totalActiveMinutes = state.segments
     .filter((seg) => seg.enabled)
     .reduce((sum, seg) => sum + seg.durationMinutes, 0);
+
+  const overviewTimeRange =
+    state.segments.find((s) => s.id === 'overview')?.timeRange ?? '09:45–11:25';
 
   const hours = Math.floor(totalActiveMinutes / 60);
   const mins = totalActiveMinutes % 60;
@@ -37,7 +39,7 @@ export function OverviewView({ state, dispatch, isStageMode }: OverviewViewProps
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#F5C542]/30 bg-[#081A11]/80 px-6 py-5 shadow-xl backdrop-blur-md">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-300/80">
-            10:00–12:00 · Court / 球場
+            {overviewTimeRange} · Court / 球場
           </p>
           <h1
             className="mt-1 text-3xl font-bold tracking-wide text-[#F5C542] sm:text-4xl"

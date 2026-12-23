@@ -9,7 +9,48 @@ import type {
   SuitId,
 } from '../types/event';
 
-export const EVENT_STORAGE_KEY = 'ih-teambuilding-2026-event-state-v2';
+export const EVENT_STORAGE_KEY = 'ih-teambuilding-2026-event-state-v3';
+
+export function recalculateSchedule(
+  segments: SegmentConfig[],
+  startMinutes = 9 * 60 + 45
+): SegmentConfig[] {
+  const formatMinutes = (totalMinutes: number): string => {
+    const normalized = ((totalMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
+    const hours = Math.floor(normalized / 60);
+    const mins = normalized % 60;
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+  };
+
+  let cursor = startMinutes;
+  const updated = segments.map((segment) => {
+    if (segment.durationMinutes <= 0) {
+      return segment;
+    }
+    if (!segment.enabled) {
+      return {
+        ...segment,
+        timeRange: 'Disabled',
+      };
+    }
+    const startStr = formatMinutes(cursor);
+    cursor += segment.durationMinutes;
+    const endStr = formatMinutes(cursor);
+    return {
+      ...segment,
+      timeRange: `${startStr}–${endStr}`,
+    };
+  });
+
+  const overviewTimeRange =
+    cursor === startMinutes
+      ? formatMinutes(startMinutes)
+      : `${formatMinutes(startMinutes)}–${formatMinutes(cursor)}`;
+
+  return updated.map((segment) =>
+    segment.id === 'overview' ? { ...segment, timeRange: overviewTimeRange } : segment
+  );
+}
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -109,8 +150,10 @@ export function eventReducer(state: EventState, action: EventAction): EventState
         return state;
       }
 
-      const segments = state.segments.map((s) =>
-        s.id === action.segmentId ? { ...s, enabled: nextEnabled } : s
+      const segments = recalculateSchedule(
+        state.segments.map((s) =>
+          s.id === action.segmentId ? { ...s, enabled: nextEnabled } : s
+        )
       );
 
       let activeSegmentId = state.activeSegmentId;
@@ -121,39 +164,18 @@ export function eventReducer(state: EventState, action: EventAction): EventState
         }
       }
 
+      const photoshootPreset =
+        action.segmentId === 'gift-exchange' &&
+        !nextEnabled &&
+        state.photoshootPreset === 'unique-gift'
+          ? 'all-hands'
+          : state.photoshootPreset;
+
       return {
         ...state,
         segments,
         activeSegmentId,
-      };
-    }
-
-    case 'ADJUST_SCORE': {
-      const team = state.teams[action.suit];
-      const nextScore = Math.max(0, team.score + action.delta);
-      return {
-        ...state,
-        teams: {
-          ...state.teams,
-          [action.suit]: {
-            ...team,
-            score: nextScore,
-          },
-        },
-      };
-    }
-
-    case 'SET_SCORE': {
-      const team = state.teams[action.suit];
-      return {
-        ...state,
-        teams: {
-          ...state.teams,
-          [action.suit]: {
-            ...team,
-            score: Math.max(0, action.score),
-          },
-        },
+        photoshootPreset,
       };
     }
 
@@ -401,9 +423,20 @@ export function loadEventState(storage?: StorageLike | null): EventState {
     if (!parsed || !Array.isArray(parsed.segments) || !parsed.teams || !parsed.races) {
       return DEFAULT_EVENT_STATE;
     }
+    const validSegmentIds = new Set(DEFAULT_EVENT_STATE.segments.map((s) => s.id));
+    const filteredSegments = parsed.segments.filter((s) => validSegmentIds.has(s.id));
+    const segments = recalculateSchedule(
+      filteredSegments.length > 0 ? filteredSegments : DEFAULT_EVENT_STATE.segments
+    );
+    const activeSegmentId =
+      parsed.activeSegmentId && validSegmentIds.has(parsed.activeSegmentId)
+        ? parsed.activeSegmentId
+        : 'overview';
     return {
       ...DEFAULT_EVENT_STATE,
       ...parsed,
+      segments,
+      activeSegmentId,
       employees: Array.isArray(parsed.employees) ? parsed.employees : DEFAULT_EMPLOYEES,
     };
   } catch {

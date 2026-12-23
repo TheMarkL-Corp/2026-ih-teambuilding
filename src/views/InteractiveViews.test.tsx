@@ -6,18 +6,13 @@ import type { EventState } from '../types/event';
 import { BringMeView } from './BringMeView';
 import { DroneRaceView } from './DroneRaceView';
 import { GiftExchangeView } from './GiftExchangeView';
-import { ScoreboardView } from './ScoreboardView';
 
 describe('BringMeView', () => {
-  it('syncs card reveal via dispatch and renders Round Winner, score pills, and Add Prompt', () => {
+  it('syncs card reveal via dispatch and renders Round Winner mode without points', () => {
     const dispatch = vi.fn();
     const state: EventState = {
       ...DEFAULT_EVENT_STATE,
       bringMeRevealed: true,
-      teams: {
-        ...DEFAULT_EVENT_STATE.teams,
-        spades: { ...DEFAULT_EVENT_STATE.teams.spades, score: 3 },
-      },
       bringMePrompts: DEFAULT_EVENT_STATE.bringMePrompts.map((p, idx) =>
         idx === 0 ? { ...p, winner: 'spades' } : p,
       ),
@@ -34,7 +29,9 @@ describe('BringMeView', () => {
     );
 
     expect(screen.getAllByText('Round Winner:').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('3 pts')).toBeInTheDocument();
+    expect(screen.getByText('Winner')).toBeInTheDocument();
+    expect(screen.getAllByText('Select').length).toBe(3);
+    expect(screen.queryByText(/\b\d+\s*pts\b|\+1 pt/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Prompt' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide Card' }));
@@ -42,44 +39,6 @@ describe('BringMeView', () => {
       type: 'SET_BRING_ME_REVEALED',
       revealed: false,
     });
-  });
-});
-
-describe('ScoreboardView', () => {
-  it('renders podium rank badges and hides host controls in stage mode', () => {
-    const state: EventState = {
-      ...DEFAULT_EVENT_STATE,
-      teams: {
-        ...DEFAULT_EVENT_STATE.teams,
-        hearts: { ...DEFAULT_EVENT_STATE.teams.hearts, score: 10 },
-        spades: { ...DEFAULT_EVENT_STATE.teams.spades, score: 5 },
-      },
-    };
-
-    const { rerender } = render(
-      <ScoreboardView
-        state={state}
-        dispatch={vi.fn()}
-        isStageMode={false}
-        muted={true}
-      />,
-    );
-
-    expect(screen.getByText('#1')).toBeInTheDocument();
-    expect(screen.getByText('#4')).toBeInTheDocument();
-    expect(screen.getByLabelText('Leader')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '+1' }).length).toBe(4);
-
-    rerender(
-      <ScoreboardView
-        state={state}
-        dispatch={vi.fn()}
-        isStageMode={true}
-        muted={true}
-      />,
-    );
-
-    expect(screen.queryByRole('button', { name: '+1' })).not.toBeInTheDocument();
   });
 });
 

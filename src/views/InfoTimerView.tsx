@@ -18,10 +18,10 @@ interface InfoTimerConfig {
 
 const INFO_TIMER_CONFIG: Record<InfoTimerSegmentId, InfoTimerConfig> = {
   'rules-briefing': {
-    badge: 'Host: 首弈 · 5 min',
+    badge: 'Host: 首弈 · 10 min',
     title: 'Drone Safety & Rules',
     subtitle: '首弈無人機安全與賽制說明',
-    durationMinutes: 5,
+    durationMinutes: 10,
     highlights: [
       'Keep clear of active flight lanes at all times',
       'Wait for Coach signal before arming or launching',
@@ -29,10 +29,10 @@ const INFO_TIMER_CONFIG: Record<InfoTimerSegmentId, InfoTimerConfig> = {
     ],
   },
   'practice-flight': {
-    badge: 'Groups of 8 with Coach · 15 min',
+    badge: 'Groups of 8 with Coach · 30 min',
     title: 'Practice Flight',
     subtitle: '分組練習飛行（每組 8 人，教練指導）',
-    durationMinutes: 15,
+    durationMinutes: 30,
     highlights: [
       'Rotate in groups of 8 with your assigned Coach',
       'Test hover stability, gate turns, and landing',

@@ -19,7 +19,6 @@ import { GiftExchangeView } from './views/GiftExchangeView';
 import { InfoTimerView } from './views/InfoTimerView';
 import { OverviewView } from './views/OverviewView';
 import { PhotoshootView } from './views/PhotoshootView';
-import { ScoreboardView } from './views/ScoreboardView';
 
 type AppAction = EventAction | { type: '__SYNC_STATE__'; payload: EventState };
 
@@ -248,16 +247,6 @@ export function App() {
             dispatch={dispatch}
             muted={muted}
             readOnly={stageMode}
-          />
-        );
-      case 'scoreboard':
-        return (
-          <ScoreboardView
-            state={state}
-            dispatch={dispatch}
-            isStageMode={stageMode}
-            muted={muted}
-            onCelebrate={triggerCelebrate}
           />
         );
       case 'gift-exchange':

@@ -12,7 +12,6 @@ export type SegmentId =
   | 'award-ceremony'
   | 'break'
   | 'gift-exchange'
-  | 'scoreboard'
   | 'photoshoot';
 
 export interface SegmentConfig {
@@ -29,7 +28,6 @@ export interface TeamInfo {
   name: string;
   zhName: string;
   symbol: string;
-  score: number;
 }
 
 export interface BringMePrompt {
@@ -95,8 +93,6 @@ export type EventAction =
   | { type: 'NEXT_SEGMENT' }
   | { type: 'PREV_SEGMENT' }
   | { type: 'TOGGLE_SEGMENT'; segmentId: SegmentId; enabled?: boolean }
-  | { type: 'ADJUST_SCORE'; suit: SuitId; delta: number }
-  | { type: 'SET_SCORE'; suit: SuitId; score: number }
   | { type: 'TOGGLE_BRING_ME_PROMPT'; promptId: string; enabled?: boolean }
   | { type: 'SET_ACTIVE_BRING_ME_PROMPT'; promptId: string | null }
   | { type: 'SET_BRING_ME_WINNER'; promptId: string; winner: SuitId | null }

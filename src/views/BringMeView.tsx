@@ -86,7 +86,6 @@ export function BringMeView({
   };
 
   const handleAwardSuit = (suit: SuitId) => {
-    dispatch({ type: 'ADJUST_SCORE', suit, delta: 1 });
     if (currentPrompt) {
       if (state.bringMePrompts.some((p) => p.id === currentPrompt.id)) {
         dispatch({ type: 'SET_BRING_ME_WINNER', promptId: currentPrompt.id, winner: suit });
@@ -212,7 +211,7 @@ export function BringMeView({
 
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
-                Award +1 pt · 加分給獲勝花色
+                Mark Round Winner · 標記本回合獲勝花色
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {SUITS.map((suit) => {
@@ -229,12 +228,15 @@ export function BringMeView({
                       }`}
                     >
                       <SuitBadge suit={suit} size="sm" />
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-full border border-white/15 bg-black/30 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white/80">
-                          {state.teams[suit].score} pts
-                        </span>
-                        <span className="text-xs font-bold text-[#F5C542]">+1 pt</span>
-                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          isWinner
+                            ? 'bg-[#F5C542] text-[#071A14]'
+                            : 'border border-white/15 bg-black/30 text-white/75'
+                        }`}
+                      >
+                        {isWinner ? 'Winner' : 'Select'}
+                      </span>
                     </button>
                   );
                 })}

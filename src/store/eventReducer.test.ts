@@ -3,20 +3,79 @@ import { DEFAULT_EVENT_STATE } from '../data/defaultEvent';
 import {
   eventReducer,
   loadEventState,
+  recalculateSchedule,
   resolveRaceWinner,
 } from './eventReducer';
 
 describe('eventReducer', () => {
-  it('test_default_event_schedule_matches_10_to_12_spec', () => {
+  it('test_default_event_schedule_matches_0945_to_1125_spec', () => {
     const totalMinutes = DEFAULT_EVENT_STATE.segments
       .filter((s) => s.enabled)
       .reduce((sum, s) => sum + s.durationMinutes, 0);
-    expect(totalMinutes).toBe(120);
+    expect(totalMinutes).toBe(100);
 
+    const overview = DEFAULT_EVENT_STATE.segments.find((s) => s.id === 'overview');
     const checkIn = DEFAULT_EVENT_STATE.segments.find((s) => s.id === 'check-in');
+    const rulesBriefing = DEFAULT_EVENT_STATE.segments.find(
+      (s) => s.id === 'rules-briefing',
+    );
+    const practiceFlight = DEFAULT_EVENT_STATE.segments.find(
+      (s) => s.id === 'practice-flight',
+    );
+    const breakSeg = DEFAULT_EVENT_STATE.segments.find((s) => s.id === 'break');
+    const giftExchange = DEFAULT_EVENT_STATE.segments.find(
+      (s) => s.id === 'gift-exchange',
+    );
     const photoshoot = DEFAULT_EVENT_STATE.segments.find((s) => s.id === 'photoshoot');
-    expect(checkIn?.timeRange).toBe('10:00–10:10');
-    expect(photoshoot?.timeRange).toBe('11:55–12:00');
+
+    expect(overview?.timeRange).toBe('09:45–11:25');
+    expect(checkIn?.timeRange).toBe('09:45–10:00');
+    expect(rulesBriefing?.durationMinutes).toBe(10);
+    expect(practiceFlight?.durationMinutes).toBe(30);
+    expect(breakSeg?.enabled).toBe(false);
+    expect(breakSeg?.timeRange).toBe('Disabled');
+    expect(giftExchange?.enabled).toBe(false);
+    expect(giftExchange?.timeRange).toBe('Disabled');
+    expect(photoshoot?.timeRange).toBe('11:20–11:25');
+    expect(
+      DEFAULT_EVENT_STATE.segments.some((s) => (s.id as string) === 'scoreboard'),
+    ).toBe(false);
+  });
+
+  it('test_recalculates_schedule_dynamically_when_toggling_gift_exchange_and_resets_unique_gift_preset', () => {
+    let state = eventReducer(DEFAULT_EVENT_STATE, {
+      type: 'TOGGLE_SEGMENT',
+      segmentId: 'gift-exchange',
+      enabled: true,
+    });
+
+    const giftExchange = state.segments.find((s) => s.id === 'gift-exchange');
+    const photoshoot = state.segments.find((s) => s.id === 'photoshoot');
+    const overview = state.segments.find((s) => s.id === 'overview');
+
+    expect(giftExchange?.timeRange).toBe('11:20–12:00');
+    expect(photoshoot?.timeRange).toBe('12:00–12:05');
+    expect(overview?.timeRange).toBe('09:45–12:05');
+
+    state = eventReducer(state, {
+      type: 'SET_PHOTOSHOOT_PRESET',
+      preset: 'unique-gift',
+    });
+    expect(state.photoshootPreset).toBe('unique-gift');
+
+    state = eventReducer(state, {
+      type: 'TOGGLE_SEGMENT',
+      segmentId: 'gift-exchange',
+      enabled: false,
+    });
+
+    expect(state.photoshootPreset).toBe('all-hands');
+    expect(
+      state.segments.find((s) => s.id === 'photoshoot')?.timeRange,
+    ).toBe('11:20–11:25');
+    expect(recalculateSchedule(DEFAULT_EVENT_STATE.segments)).toEqual(
+      DEFAULT_EVENT_STATE.segments,
+    );
   });
 
   it('test_skips_disabled_segments_on_next_and_prev', () => {
@@ -60,22 +119,6 @@ describe('eventReducer', () => {
     const enabledSegments = state.segments.filter((segment) => segment.enabled);
     expect(enabledSegments).toHaveLength(1);
     expect(enabledSegments[0].id).toBe(lastSegment.id);
-  });
-
-  it('test_updates_team_score_without_going_below_zero', () => {
-    let state = eventReducer(DEFAULT_EVENT_STATE, {
-      type: 'ADJUST_SCORE',
-      suit: 'spades',
-      delta: 5,
-    });
-    expect(state.teams.spades.score).toBe(5);
-
-    state = eventReducer(state, {
-      type: 'ADJUST_SCORE',
-      suit: 'spades',
-      delta: -10,
-    });
-    expect(state.teams.spades.score).toBe(0);
   });
 
   it('test_race1_and_race2_winners_auto_populate_finals', () => {

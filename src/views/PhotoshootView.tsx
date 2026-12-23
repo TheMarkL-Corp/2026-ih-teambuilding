@@ -1,5 +1,6 @@
 import { type Dispatch } from 'react';
 import { SuitBadge } from '../components/SuitBadge';
+import { resolveRaceWinner } from '../store/eventReducer';
 import type {
   EventAction,
   EventState,
@@ -58,22 +59,6 @@ const PRESET_OPTIONS: { id: PhotoshootPreset; label: string }[] = [
   { id: 'unique-gift', label: 'Most Unique Gift' },
 ];
 
-export function getScoreboardChampion(
-  teams: EventState['teams'],
-): { leader: SuitId | null; tied: SuitId[] } {
-  let maxScore = 0;
-  for (const suit of SUITS) {
-    if (teams[suit].score > maxScore) {
-      maxScore = teams[suit].score;
-    }
-  }
-  if (maxScore <= 0) {
-    return { leader: null, tied: [] };
-  }
-  const tied = SUITS.filter((suit) => teams[suit].score === maxScore);
-  return { leader: tied[0] ?? null, tied };
-}
-
 export function PhotoshootView({
   state,
   dispatch,
@@ -81,12 +66,21 @@ export function PhotoshootView({
   cleanPhotoMode = false,
   onToggleCleanPhoto,
 }: PhotoshootViewProps) {
-  const scoreboard = getScoreboardChampion(state.teams);
-  const championSuit: SuitId =
-    state.photoshootChampionOverride ?? scoreboard.leader ?? state.photoshootSuit;
+  const finalsWinner = resolveRaceWinner(state.races.finals);
+  const championSuit: SuitId | null =
+    state.photoshootChampionOverride ?? finalsWinner;
   const activeSuitMeta = SUIT_META[state.photoshootSuit];
-  const championMeta = SUIT_META[championSuit];
-  const championScore = state.teams[championSuit].score;
+  const championMeta = championSuit ? SUIT_META[championSuit] : null;
+  const isGiftExchangeEnabled = state.segments.some(
+    (s) => s.id === 'gift-exchange' && s.enabled,
+  );
+  const availablePresets = isGiftExchangeEnabled
+    ? PRESET_OPTIONS
+    : PRESET_OPTIONS.filter((preset) => preset.id !== 'unique-gift');
+  const activePreset: PhotoshootPreset =
+    state.photoshootPreset === 'unique-gift' && !isGiftExchangeEnabled
+      ? 'all-hands'
+      : state.photoshootPreset;
 
   return (
     <section className="relative w-full h-[calc(100vh-6rem)] flex items-center justify-center px-6 py-4 overflow-hidden">
@@ -109,8 +103,8 @@ export function PhotoshootView({
             )}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {PRESET_OPTIONS.map((preset) => {
-              const isActive = state.photoshootPreset === preset.id;
+            {availablePresets.map((preset) => {
+              const isActive = activePreset === preset.id;
               return (
                 <button
                   key={preset.id}
@@ -130,7 +124,7 @@ export function PhotoshootView({
             })}
           </div>
 
-          {state.photoshootPreset === 'suit-team' && (
+          {activePreset === 'suit-team' && (
             <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/10">
               {SUITS.map((suit) => (
                 <button
@@ -151,7 +145,7 @@ export function PhotoshootView({
             </div>
           )}
 
-          {state.photoshootPreset === 'winning-team' && (
+          {activePreset === 'winning-team' && (
             <div className="flex flex-col gap-1.5 pt-1 border-t border-white/10">
               <div className="flex items-center justify-between gap-1">
                 <button
@@ -184,18 +178,13 @@ export function PhotoshootView({
                   </button>
                 ))}
               </div>
-              {scoreboard.tied.length > 1 && state.photoshootChampionOverride === null && (
-                <p className="text-[10px] text-[#F5C542]/90">
-                  Tie on scoreboard — pick suit or keep Auto
-                </p>
-              )}
             </div>
           )}
         </div>
       )}
 
       {/* 1. All-Hands Generic */}
-      {state.photoshootPreset === 'all-hands' && (
+      {activePreset === 'all-hands' && (
         <div className="w-full max-w-5xl max-h-[calc(100vh-8rem)] rounded-[2.5rem] border-4 border-[#F5C542]/60 bg-gradient-to-b from-[#0D2B20]/90 to-[#071A14]/95 p-8 md:p-12 text-center shadow-[0_0_80px_rgba(245,197,66,0.2)] flex flex-col items-center justify-center gap-5">
           <div className="text-5xl md:text-6xl">🎄</div>
           <p className="text-sm md:text-base uppercase tracking-[0.35em] text-[var(--accent-gold)] font-bold">
@@ -216,31 +205,47 @@ export function PhotoshootView({
       )}
 
       {/* 2. Winning Team Champion */}
-      {state.photoshootPreset === 'winning-team' && (
+      {activePreset === 'winning-team' && (
         <div className="w-full max-w-5xl max-h-[calc(100vh-8rem)] rounded-[2.5rem] border-4 border-[#F5C542] bg-gradient-to-b from-[#0D2B20]/95 to-[#071A14]/95 p-8 md:p-12 text-center shadow-[0_0_90px_rgba(245,197,66,0.35)] flex flex-col items-center justify-center gap-4">
           <div className="text-5xl md:text-6xl">🏆</div>
           <p className="text-sm md:text-base uppercase tracking-[0.35em] text-[var(--accent-gold)] font-bold">
-            Winning Team Champion • 總冠軍
+            Race 3 Finals Champion • 總冠軍
           </p>
-          <div className="flex items-center gap-4">
-            <span className="text-4xl text-[#F5C542]">🌿</span>
-            <SuitBadge suit={championSuit} size="lg" />
-            <span className="text-4xl text-[#F5C542]">🌿</span>
-          </div>
-          <h1
-            className="text-4xl md:text-6xl font-bold text-[#FBF7EE] tracking-wide"
-            style={{ fontFamily: 'Cinzel, serif' }}
-          >
-            Team {championMeta.name} {championMeta.zh}
-          </h1>
-          <p className="text-lg text-[#F5C542]/90 font-semibold tracking-widest uppercase">
-            2026 iH Team Building Champions{championScore > 0 ? ` • ${championScore} pts` : ''}
-          </p>
+          {championSuit !== null && championMeta !== null ? (
+            <>
+              <div className="flex items-center gap-4">
+                <span className="text-4xl text-[#F5C542]">🌿</span>
+                <SuitBadge suit={championSuit} size="lg" />
+                <span className="text-4xl text-[#F5C542]">🌿</span>
+              </div>
+              <h1
+                className="text-4xl md:text-6xl font-bold text-[#FBF7EE] tracking-wide"
+                style={{ fontFamily: 'Cinzel, serif' }}
+              >
+                Team {championMeta.name} {championMeta.zh}
+              </h1>
+              <p className="text-lg text-[#F5C542]/90 font-semibold tracking-widest uppercase">
+                2026 iH Team Building Champions
+              </p>
+            </>
+          ) : (
+            <>
+              <h1
+                className="text-4xl md:text-6xl font-bold text-[#FBF7EE] tracking-wide"
+                style={{ fontFamily: 'Cinzel, serif' }}
+              >
+                Finals Winner Pending
+              </h1>
+              <p className="text-lg text-[#F5C542]/90 font-semibold tracking-wide">
+                等待總決賽冠軍 • Complete Race 3 or select a manual override
+              </p>
+            </>
+          )}
         </div>
       )}
 
       {/* 3. Card-Suit Team Backdrop */}
-      {state.photoshootPreset === 'suit-team' && (
+      {activePreset === 'suit-team' && (
         <div
           className="w-full max-w-5xl max-h-[calc(100vh-8rem)] rounded-[2.5rem] border-4 border-[#F5C542]/70 bg-gradient-to-b from-[#0D2B20]/90 to-[#071A14]/95 p-8 md:p-12 text-center flex flex-col items-center justify-center gap-5"
           style={{ boxShadow: `0 0 85px ${activeSuitMeta.glow}` }}
@@ -267,7 +272,7 @@ export function PhotoshootView({
       )}
 
       {/* 4. Most Unique Gift Award */}
-      {state.photoshootPreset === 'unique-gift' && (
+      {activePreset === 'unique-gift' && (
         <div className="w-full max-w-5xl max-h-[calc(100vh-8rem)] rounded-[2.5rem] border-4 border-[#F5C542] bg-gradient-to-b from-[#0D2B20]/95 to-[#071A14]/95 p-8 md:p-12 text-center shadow-[0_0_90px_rgba(245,197,66,0.3)] flex flex-col items-center justify-center gap-4">
           <div className="text-5xl md:text-6xl">🎁</div>
           <p className="text-sm md:text-base uppercase tracking-[0.3em] text-[var(--accent-gold)] font-bold">
