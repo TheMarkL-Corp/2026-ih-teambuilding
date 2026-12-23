@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { isStageMode, createStageSync } from './sync';
+import { isCheckInMode, isStageMode, createStageSync } from './sync';
 import type { EventState } from '../types/event';
 
 describe('isStageMode', () => {
@@ -7,6 +7,15 @@ describe('isStageMode', () => {
     expect(isStageMode('?mode=stage')).toBe(true);
     expect(isStageMode('')).toBe(false);
     expect(isStageMode('?foo=1&mode=stage')).toBe(true);
+  });
+});
+
+describe('isCheckInMode', () => {
+  it('detects coordinator check-in mode query param', () => {
+    expect(isCheckInMode('?mode=checkin')).toBe(true);
+    expect(isCheckInMode('?mode=stage')).toBe(false);
+    expect(isCheckInMode('')).toBe(false);
+    expect(isCheckInMode('?mode=checkin&api=https://script.google.com/macros/s/abc/exec')).toBe(true);
   });
 });
 

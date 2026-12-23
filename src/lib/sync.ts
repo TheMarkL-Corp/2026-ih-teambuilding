@@ -22,6 +22,19 @@ export function isStageMode(search?: string): boolean {
 }
 
 /**
+ * Returns true if the URL query string indicates standalone coordinator check-in mode (`?mode=checkin`).
+ */
+export function isCheckInMode(search?: string): boolean {
+  const query =
+    search !== undefined
+      ? search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+  return new URLSearchParams(query).get('mode') === 'checkin';
+}
+
+/**
  * Creates a cross-window state synchronizer using BroadcastChannel with a
  * window `storage` event fallback.
  */

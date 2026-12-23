@@ -205,4 +205,78 @@ describe('eventReducer', () => {
     });
     expect(state.giftExchangeSuit).toBe('hearts');
   });
+
+  it('handles CHECK_IN_EMPLOYEE, UNCHECK_IN_EMPLOYEE, and SET_EMPLOYEES', () => {
+    let state = eventReducer(DEFAULT_EVENT_STATE, {
+      type: 'CHECK_IN_EMPLOYEE',
+      employeeId: '000001881',
+      suit: 'spades',
+      checkedInAt: '2026-12-23T10:02:00.000Z',
+    });
+
+    const mark = state.employees.find((e) => e.employeeId === '000001881');
+    expect(mark?.checkedIn).toBe(true);
+    expect(mark?.suit).toBe('spades');
+    expect(mark?.checkedInAt).toBe('2026-12-23T10:02:00.000Z');
+
+    state = eventReducer(state, {
+      type: 'UNCHECK_IN_EMPLOYEE',
+      employeeId: '000001881',
+    });
+    const markAfterUndo = state.employees.find((e) => e.employeeId === '000001881');
+    expect(markAfterUndo?.checkedIn).toBe(false);
+    expect(markAfterUndo?.suit).toBeNull();
+    expect(markAfterUndo?.checkedInAt).toBeNull();
+
+    const customList = state.employees.slice(0, 2);
+    state = eventReducer(state, { type: 'SET_EMPLOYEES', employees: customList });
+    expect(state.employees).toHaveLength(2);
+  });
+
+  it('preserves existing checkedInAt and stamps syncedAt for newly checked-in 5-column rows', () => {
+    const initial = eventReducer(DEFAULT_EVENT_STATE, {
+      type: 'CHECK_IN_EMPLOYEE',
+      employeeId: '000000146',
+      suit: 'spades',
+      checkedInAt: '2026-12-23T10:01:00.000Z',
+    });
+
+    const syncedPayload = initial.employees.map((emp) => {
+      if (emp.employeeId === '000000146') {
+        return { ...emp, checkedIn: true, suit: 'spades' as const, checkedInAt: null };
+      }
+      if (emp.employeeId === '000001881') {
+        return { ...emp, checkedIn: true, suit: 'hearts' as const, checkedInAt: null };
+      }
+      return emp;
+    });
+
+    const next = eventReducer(initial, {
+      type: 'SET_EMPLOYEES',
+      employees: syncedPayload,
+      syncedAt: '2026-12-23T10:05:00.000Z',
+    });
+
+    expect(next.employees.find((e) => e.employeeId === '000000146')?.checkedInAt).toBe(
+      '2026-12-23T10:01:00.000Z'
+    );
+    expect(next.employees.find((e) => e.employeeId === '000001881')?.checkedInAt).toBe(
+      '2026-12-23T10:05:00.000Z'
+    );
+  });
+
+  it('falls back to DEFAULT_EMPLOYEES when loading older saved state without employees', () => {
+    const legacyState = {
+      ...DEFAULT_EVENT_STATE,
+    } as Record<string, unknown>;
+    delete legacyState.employees;
+
+    const mockStorage = {
+      getItem: () => JSON.stringify(legacyState),
+      setItem: () => undefined,
+    };
+
+    const loaded = loadEventState(mockStorage);
+    expect(loaded.employees).toHaveLength(27);
+  });
 });

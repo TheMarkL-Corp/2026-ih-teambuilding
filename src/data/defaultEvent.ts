@@ -1,4 +1,5 @@
 import type { EventState } from '../types/event';
+import { DEFAULT_EMPLOYEES } from './employees';
 
 export const DEFAULT_EVENT_STATE: EventState = {
   activeSegmentId: 'overview',
@@ -13,8 +14,8 @@ export const DEFAULT_EVENT_STATE: EventState = {
     },
     {
       id: 'check-in',
-      title: 'Check-in & Random Grouping',
-      subtitle: 'Collect gifts, attach labels, sign in & split into 4 suits',
+      title: 'Registration & Check-In',
+      subtitle: 'Check in employees & assign into 4 suits (Spades, Hearts, Diamonds, Clubs)',
       durationMinutes: 10,
       timeRange: '10:00–10:10',
       enabled: true,
@@ -202,4 +203,5 @@ export const DEFAULT_EVENT_STATE: EventState = {
     giftTitle: '',
     revealed: false,
   },
+  employees: DEFAULT_EMPLOYEES,
 };

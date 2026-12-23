@@ -4,9 +4,14 @@ import { ConfettiBurst } from './components/ConfettiBurst';
 import { CornerClock } from './components/CornerClock';
 import { HostDock } from './components/HostDock';
 import { StageBackground } from './components/StageBackground';
-import { createStageSync, isStageMode as checkStageMode } from './lib/sync';
+import { useCheckInSync } from './lib/sheetsApi';
+import {
+  createStageSync,
+  isCheckInMode,
+  isStageMode as checkStageMode,
+} from './lib/sync';
 import { eventReducer, loadEventState, saveEventState } from './store/eventReducer';
-import type { EventAction, EventState } from './types/event';
+import type { EmployeeRecord, EventAction, EventState, SuitId } from './types/event';
 import { BringMeView } from './views/BringMeView';
 import { CheckInView } from './views/CheckInView';
 import { DroneRaceView } from './views/DroneRaceView';
@@ -28,6 +33,10 @@ function appReducer(state: EventState, action: AppAction): EventState {
 export function App() {
   const stageMode = useMemo(
     () => checkStageMode(typeof window !== 'undefined' ? window.location.search : ''),
+    []
+  );
+  const coordinatorMode = useMemo(
+    () => isCheckInMode(typeof window !== 'undefined' ? window.location.search : ''),
     []
   );
 
@@ -70,6 +79,46 @@ export function App() {
     };
   }, []);
 
+  const hasSyncedOnceRef = useRef(false);
+
+  const handleEmployeesSynced = useCallback((employees: EmployeeRecord[]) => {
+    const syncedAt = hasSyncedOnceRef.current ? new Date().toISOString() : undefined;
+    hasSyncedOnceRef.current = true;
+    dispatch({ type: 'SET_EMPLOYEES', employees, syncedAt });
+  }, []);
+
+  const {
+    syncState: checkInSyncState,
+    refreshNow: refreshCheckIns,
+    updateApiUrl: updateCheckInApiUrl,
+    submitCheckIn,
+    submitUncheckIn,
+  } = useCheckInSync({
+    enabled:
+      coordinatorMode ||
+      stageMode ||
+      state.activeSegmentId === 'check-in' ||
+      state.activeSegmentId === 'overview',
+    onEmployeesSynced: handleEmployeesSynced,
+  });
+
+  const handleEmployeeCheckIn = useCallback(
+    async (employeeId: string, suit: SuitId) => {
+      const checkedInAt = new Date().toISOString();
+      dispatch({ type: 'CHECK_IN_EMPLOYEE', employeeId, suit, checkedInAt });
+      await submitCheckIn(employeeId, suit, checkedInAt);
+    },
+    [submitCheckIn]
+  );
+
+  const handleEmployeeUncheckIn = useCallback(
+    async (employeeId: string) => {
+      dispatch({ type: 'UNCHECK_IN_EMPLOYEE', employeeId });
+      await submitUncheckIn(employeeId);
+    },
+    [submitUncheckIn]
+  );
+
   useEffect(() => {
     if (isRemoteUpdateRef.current) {
       isRemoteUpdateRef.current = false;
@@ -89,7 +138,7 @@ export function App() {
   }, [state.activeSegmentId]);
 
   useEffect(() => {
-    if (stageMode) return;
+    if (stageMode || coordinatorMode) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -147,7 +196,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stageMode, toggleFullscreen, cleanPhotoMode]);
+  }, [stageMode, coordinatorMode, toggleFullscreen, cleanPhotoMode]);
 
   const activeSegment =
     state.segments.find((seg) => seg.id === state.activeSegmentId) ?? state.segments[0];
@@ -157,7 +206,18 @@ export function App() {
       case 'overview':
         return <OverviewView state={state} dispatch={dispatch} isStageMode={stageMode} />;
       case 'check-in':
-        return <CheckInView isStageMode={stageMode} />;
+        return (
+          <CheckInView
+            isStageMode={stageMode}
+            employees={state.employees}
+            muted={muted}
+            syncState={checkInSyncState}
+            onCheckIn={handleEmployeeCheckIn}
+            onUncheckIn={handleEmployeeUncheckIn}
+            onRefresh={refreshCheckIns}
+            onUpdateApiUrl={updateCheckInApiUrl}
+          />
+        );
       case 'bring-me':
         return (
           <BringMeView
@@ -225,6 +285,27 @@ export function App() {
         return <OverviewView state={state} dispatch={dispatch} isStageMode={stageMode} />;
     }
   };
+
+  if (coordinatorMode) {
+    return (
+      <div className="relative min-h-screen w-full overflow-x-hidden text-white">
+        <StageBackground />
+        <main className="relative z-10 mx-auto min-h-screen w-full">
+          <CheckInView
+            isStageMode={false}
+            isCoordinatorMode={true}
+            employees={state.employees}
+            muted={muted}
+            syncState={checkInSyncState}
+            onCheckIn={handleEmployeeCheckIn}
+            onUncheckIn={handleEmployeeUncheckIn}
+            onRefresh={refreshCheckIns}
+            onUpdateApiUrl={updateCheckInApiUrl}
+          />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden text-white">

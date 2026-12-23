@@ -1,4 +1,5 @@
 import { DEFAULT_EVENT_STATE } from '../data/defaultEvent';
+import { DEFAULT_EMPLOYEES } from '../data/employees';
 import type {
   EventAction,
   EventState,
@@ -310,6 +311,57 @@ export function eventReducer(state: EventState, action: EventAction): EventState
         },
       };
 
+    case 'SET_EMPLOYEES': {
+      const prevById = new Map(state.employees.map((emp) => [emp.employeeId, emp]));
+      const merged = action.employees.map((emp) => {
+        if (!emp.checkedIn) {
+          return { ...emp, checkedInAt: null };
+        }
+        if (emp.checkedInAt) {
+          return emp;
+        }
+        const prev = prevById.get(emp.employeeId);
+        if (prev?.checkedIn && prev.suit === emp.suit) {
+          return { ...emp, checkedInAt: prev.checkedInAt };
+        }
+        return { ...emp, checkedInAt: action.syncedAt ?? null };
+      });
+      return {
+        ...state,
+        employees: merged,
+      };
+    }
+
+    case 'CHECK_IN_EMPLOYEE':
+      return {
+        ...state,
+        employees: state.employees.map((emp) =>
+          emp.employeeId === action.employeeId
+            ? {
+                ...emp,
+                checkedIn: true,
+                suit: action.suit,
+                checkedInAt: action.checkedInAt,
+              }
+            : emp
+        ),
+      };
+
+    case 'UNCHECK_IN_EMPLOYEE':
+      return {
+        ...state,
+        employees: state.employees.map((emp) =>
+          emp.employeeId === action.employeeId
+            ? {
+                ...emp,
+                checkedIn: false,
+                suit: null,
+                checkedInAt: null,
+              }
+            : emp
+        ),
+      };
+
     case 'RESET_EVENT':
       return DEFAULT_EVENT_STATE;
 
@@ -338,6 +390,7 @@ export function loadEventState(storage?: StorageLike | null): EventState {
     return {
       ...DEFAULT_EVENT_STATE,
       ...parsed,
+      employees: Array.isArray(parsed.employees) ? parsed.employees : DEFAULT_EMPLOYEES,
     };
   } catch {
     return DEFAULT_EVENT_STATE;

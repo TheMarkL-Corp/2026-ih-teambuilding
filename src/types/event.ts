@@ -56,6 +56,17 @@ export type PhotoshootPreset =
 
 export type GiftExchangeTab = 'rules' | 'unwrapping' | 'unique-gift';
 
+export interface EmployeeRecord {
+  employeeId: string;
+  englishName: string;
+  chineseName: string;
+  displayName: string;
+  org: string;
+  checkedIn: boolean;
+  suit: SuitId | null;
+  checkedInAt: string | null;
+}
+
 export interface UniqueGiftInfo {
   winnerName: string;
   giftTitle: string;
@@ -76,6 +87,7 @@ export interface EventState {
   photoshootSuit: SuitId;
   photoshootChampionOverride: SuitId | null;
   uniqueGift: UniqueGiftInfo;
+  employees: EmployeeRecord[];
 }
 
 export type EventAction =
@@ -104,4 +116,7 @@ export type EventAction =
       giftTitle?: string;
       revealed?: boolean;
     }
+  | { type: 'SET_EMPLOYEES'; employees: EmployeeRecord[]; syncedAt?: string }
+  | { type: 'CHECK_IN_EMPLOYEE'; employeeId: string; suit: SuitId; checkedInAt: string }
+  | { type: 'UNCHECK_IN_EMPLOYEE'; employeeId: string }
   | { type: 'RESET_EVENT' };
