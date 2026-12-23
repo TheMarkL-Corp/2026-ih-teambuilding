@@ -117,6 +117,7 @@ export type EventAction =
       revealed?: boolean;
     }
   | { type: 'SET_EMPLOYEES'; employees: EmployeeRecord[]; syncedAt?: string }
+  | { type: 'UPSERT_EMPLOYEE_ROW'; employee: EmployeeRecord }
   | { type: 'CHECK_IN_EMPLOYEE'; employeeId: string; suit: SuitId; checkedInAt: string }
   | { type: 'UNCHECK_IN_EMPLOYEE'; employeeId: string }
   | { type: 'RESET_EVENT' };

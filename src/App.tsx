@@ -4,7 +4,7 @@ import { ConfettiBurst } from './components/ConfettiBurst';
 import { CornerClock } from './components/CornerClock';
 import { HostDock } from './components/HostDock';
 import { StageBackground } from './components/StageBackground';
-import { useCheckInSync } from './lib/sheetsApi';
+import { useSupabaseCheckInSync } from './lib/supabaseRegistration';
 import {
   createStageSync,
   isCheckInMode,
@@ -25,7 +25,11 @@ type AppAction = EventAction | { type: '__SYNC_STATE__'; payload: EventState };
 
 function appReducer(state: EventState, action: AppAction): EventState {
   if (action.type === '__SYNC_STATE__') {
-    return action.payload;
+    // Preserve live Supabase-synced employee registrations rather than overwriting from Host BroadcastChannel
+    return {
+      ...action.payload,
+      employees: state.employees,
+    };
   }
   return eventReducer(state, action);
 }
@@ -79,27 +83,23 @@ export function App() {
     };
   }, []);
 
-  const hasSyncedOnceRef = useRef(false);
-
   const handleEmployeesSynced = useCallback((employees: EmployeeRecord[]) => {
-    const syncedAt = hasSyncedOnceRef.current ? new Date().toISOString() : undefined;
-    hasSyncedOnceRef.current = true;
-    dispatch({ type: 'SET_EMPLOYEES', employees, syncedAt });
+    dispatch({ type: 'SET_EMPLOYEES', employees });
+  }, []);
+
+  const handleEmployeeRowUpdated = useCallback((employee: EmployeeRecord) => {
+    dispatch({ type: 'UPSERT_EMPLOYEE_ROW', employee });
   }, []);
 
   const {
     syncState: checkInSyncState,
     refreshNow: refreshCheckIns,
-    updateApiUrl: updateCheckInApiUrl,
     submitCheckIn,
     submitUncheckIn,
-  } = useCheckInSync({
-    enabled:
-      coordinatorMode ||
-      stageMode ||
-      state.activeSegmentId === 'check-in' ||
-      state.activeSegmentId === 'overview',
+  } = useSupabaseCheckInSync({
+    enabled: true,
     onEmployeesSynced: handleEmployeesSynced,
+    onEmployeeRowUpdated: handleEmployeeRowUpdated,
   });
 
   const handleEmployeeCheckIn = useCallback(
@@ -124,11 +124,11 @@ export function App() {
       isRemoteUpdateRef.current = false;
       return;
     }
-    if (!stageMode) {
+    if (!stageMode && !coordinatorMode) {
       saveEventState(state);
       syncRef.current?.broadcast(state);
     }
-  }, [state, stageMode]);
+  }, [state, stageMode, coordinatorMode]);
 
   useEffect(() => {
     window.scrollTo?.({ top: 0, behavior: 'auto' });
@@ -215,7 +215,6 @@ export function App() {
             onCheckIn={handleEmployeeCheckIn}
             onUncheckIn={handleEmployeeUncheckIn}
             onRefresh={refreshCheckIns}
-            onUpdateApiUrl={updateCheckInApiUrl}
           />
         );
       case 'bring-me':
@@ -300,7 +299,6 @@ export function App() {
             onCheckIn={handleEmployeeCheckIn}
             onUncheckIn={handleEmployeeUncheckIn}
             onRefresh={refreshCheckIns}
-            onUpdateApiUrl={updateCheckInApiUrl}
           />
         </main>
       </div>

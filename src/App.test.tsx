@@ -22,6 +22,13 @@ describe('App', () => {
     expect(screen.queryByText(/Pop out Stage/i)).toBeNull();
   });
 
+  it('test_renders_standalone_coordinator_mode_without_host_dock', () => {
+    window.history.pushState({}, '', '?mode=checkin');
+    render(<App />);
+    expect(screen.getByText(/Coordinator Check-In Desk/i)).toBeTruthy();
+    expect(screen.queryByText(/Manage Games/i)).toBeNull();
+  });
+
   it('test_disabling_bring_me_skips_it_in_navigation', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Manage Games/i }));

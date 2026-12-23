@@ -3,8 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
   Copy,
-  ExternalLink,
-  Link2,
   RefreshCw,
   Search,
   Sparkles,
@@ -15,11 +13,13 @@ import {
 import { SuitBadge } from '../components/SuitBadge';
 import {
   DEFAULT_EMPLOYEES,
-  DEFAULT_GOOGLE_SHEET_URL,
   SUIT_OPTIONS,
   filterEmployees,
 } from '../data/employees';
-import { buildCoordinatorShareUrl, type CheckInSyncState } from '../lib/sheetsApi';
+import {
+  buildCoordinatorShareUrl,
+  type CheckInSyncState,
+} from '../lib/supabaseRegistration';
 import { playSound } from '../lib/sound';
 import type { EmployeeRecord, SuitId } from '../types/event';
 
@@ -32,17 +32,14 @@ export interface CheckInViewProps {
   onCheckIn?: (employeeId: string, suit: SuitId) => void | Promise<void>;
   onUncheckIn?: (employeeId: string) => void | Promise<void>;
   onRefresh?: () => void | Promise<void>;
-  onUpdateApiUrl?: (url: string) => void;
 }
 
 type RosterFilter = 'all' | 'pending' | 'checked-in' | SuitId;
 
 const DEFAULT_SYNC_STATE: CheckInSyncState = {
-  status: 'unconfigured',
+  status: 'connected',
   lastSyncedAt: null,
   error: null,
-  apiUrl: '',
-  sheetUrl: DEFAULT_GOOGLE_SHEET_URL,
 };
 
 const SUIT_BUTTON_STYLES: Record<SuitId, { idle: string; selected: string }> = {
@@ -103,7 +100,6 @@ export function CheckInView({
   onCheckIn,
   onUncheckIn,
   onRefresh,
-  onUpdateApiUrl,
 }: CheckInViewProps) {
   // --- Shared derived state ---
   const totalCount = employees.length;
@@ -165,16 +161,10 @@ export function CheckInView({
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
   const [selectedSuit, setSelectedSuit] = useState<SuitId | null>(null);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all');
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [apiInput, setApiInput] = useState(syncState.apiUrl);
   const [copiedLink, setCopiedLink] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    setApiInput(syncState.apiUrl);
-  }, [syncState.apiUrl]);
 
   const selectedEmployee = useMemo(
     () => employees.find((e) => e.employeeId === selectedEmployeeId) ?? null,
@@ -234,7 +224,7 @@ export function CheckInView({
   };
 
   const handleCopyCoordinatorLink = async () => {
-    const shareUrl = buildCoordinatorShareUrl(syncState.apiUrl);
+    const shareUrl = buildCoordinatorShareUrl();
     try {
       await navigator.clipboard?.writeText(shareUrl);
       setCopiedLink(true);
@@ -386,23 +376,18 @@ export function CheckInView({
     switch (syncState.status) {
       case 'connected':
         return {
-          label: 'Google Sheet Synced',
+          label: 'Live Sync (Supabase)',
           classes: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200',
         };
-      case 'syncing':
+      case 'connecting':
         return {
-          label: 'Syncing Sheet…',
+          label: 'Connecting…',
           classes: 'border-[#F5C542]/50 bg-[#F5C542]/15 text-[#F5C542]',
         };
       case 'error':
         return {
-          label: 'Sheet Sync Error',
+          label: 'Sync Error',
           classes: 'border-[#D9383A]/60 bg-[#D9383A]/20 text-[#FF8A8C]',
-        };
-      default:
-        return {
-          label: 'Local Mode (Connect Sheet)',
-          classes: 'border-white/20 bg-white/10 text-white/80',
         };
     }
   })();
@@ -440,27 +425,15 @@ export function CheckInView({
             {syncBadge.label}
           </span>
 
-          {syncState.apiUrl && (
-            <button
-              type="button"
-              onClick={() => void onRefresh?.()}
-              title="Refresh from Google Sheet"
-              className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/90 hover:bg-white/15"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
-          )}
-
-          <a
-            href={syncState.sheetUrl}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => void onRefresh?.()}
+            title="Refresh from Supabase"
             className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/90 hover:bg-white/15"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Open Sheet
-          </a>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </button>
 
           <button
             type="button"
@@ -470,64 +443,15 @@ export function CheckInView({
             <Copy className="h-3.5 w-3.5" />
             {copiedLink ? 'Copied!' : 'Coordinator Link'}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setSetupOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#F5C542]/40 bg-[#F5C542]/10 px-2.5 py-1.5 text-xs font-semibold text-[#F5C542] hover:bg-[#F5C542]/20"
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            Sheet Setup
-          </button>
         </div>
       </header>
 
-      {/* Optional Google Apps Script URL Configuration Drawer */}
-      {setupOpen && (
-        <div className="rounded-2xl border border-[#F5C542]/40 bg-[#081A11]/95 p-4 shadow-xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[#F5C542]">
-              Google Apps Script Web App URL
-            </h2>
-            <button
-              type="button"
-              onClick={() => setSetupOpen(false)}
-              className="rounded-lg px-2 py-0.5 text-xs text-white/70 hover:bg-white/10"
-            >
-              Close
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-emerald-100/75">
-            Paste the deployed Apps Script Web App URL (
-            <code className="text-[#F5C542]">https://script.google.com/macros/s/.../exec</code>
-            ) from <code className="text-emerald-200">google-apps-script/Code.gs</code> to enable
-            live two-way Google Sheet sync across all devices.
-          </p>
-          <form
-            className="mt-3 flex flex-wrap gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onUpdateApiUrl?.(apiInput);
-              setSetupOpen(false);
-            }}
-          >
-            <input
-              type="url"
-              value={apiInput}
-              onChange={(e) => setApiInput(e.target.value)}
-              placeholder="https://script.google.com/macros/s/.../exec"
-              className="min-w-0 flex-1 rounded-xl border border-white/20 bg-[#071A14] px-3 py-2 text-sm text-white placeholder:text-white/40"
-            />
-            <button
-              type="submit"
-              className="rounded-xl bg-[#F5C542] px-4 py-2 text-xs font-bold text-[#071A14] hover:bg-[#ffd45e]"
-            >
-              Save Connection
-            </button>
-          </form>
-          {syncState.error && (
-            <p className="mt-2 text-xs font-medium text-[#FF8A8C]">{syncState.error}</p>
-          )}
+      {syncState.error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#D9383A]/60 bg-[#D9383A]/15 px-4 py-2.5 text-xs font-semibold text-[#FF8A8C]"
+        >
+          {syncState.error}
         </div>
       )}
 

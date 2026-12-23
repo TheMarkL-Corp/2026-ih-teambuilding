@@ -332,6 +332,20 @@ export function eventReducer(state: EventState, action: EventAction): EventState
       };
     }
 
+    case 'UPSERT_EMPLOYEE_ROW': {
+      const exists = state.employees.some(
+        (emp) => emp.employeeId === action.employee.employeeId
+      );
+      return {
+        ...state,
+        employees: exists
+          ? state.employees.map((emp) =>
+              emp.employeeId === action.employee.employeeId ? action.employee : emp
+            )
+          : [...state.employees, action.employee],
+      };
+    }
+
     case 'CHECK_IN_EMPLOYEE':
       return {
         ...state,

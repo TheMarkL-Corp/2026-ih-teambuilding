@@ -265,6 +265,26 @@ describe('eventReducer', () => {
     );
   });
 
+  it('upserts a single employee row via UPSERT_EMPLOYEE_ROW', () => {
+    const next = eventReducer(DEFAULT_EVENT_STATE, {
+      type: 'UPSERT_EMPLOYEE_ROW',
+      employee: {
+        employeeId: '000001881',
+        englishName: 'Mark Leorna',
+        chineseName: '李馬克',
+        displayName: 'Mark Leorna （李馬克）',
+        org: '',
+        checkedIn: true,
+        suit: 'clubs',
+        checkedInAt: '2026-12-23T10:10:00.000Z',
+      },
+    });
+    const mark = next.employees.find((e) => e.employeeId === '000001881');
+    expect(mark?.checkedIn).toBe(true);
+    expect(mark?.suit).toBe('clubs');
+    expect(next.employees).toHaveLength(27);
+  });
+
   it('falls back to DEFAULT_EMPLOYEES when loading older saved state without employees', () => {
     const legacyState = {
       ...DEFAULT_EVENT_STATE,

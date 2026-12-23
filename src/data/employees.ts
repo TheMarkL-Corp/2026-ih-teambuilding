@@ -1,8 +1,5 @@
 import type { EmployeeRecord, SuitId } from '../types/event';
 
-export const DEFAULT_GOOGLE_SHEET_URL =
-  'https://docs.google.com/spreadsheets/d/1DiPh9G_kmeh3g_iGUg6V-Z5Vo8iErGIc6aIV8podoVg/edit';
-
 export interface SuitOption {
   id: SuitId;
   name: string;
